@@ -14,12 +14,12 @@
     get(k, d) { try { const v = localStorage.getItem('af.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('af.' + k, JSON.stringify(v)); } catch (e) {} }
   };
-  const S = Object.assign({ wall: 'w6', city: AF.CITIES[0], method: 'UmmAlQura', madhab: 'Shafi', reciter: 'afs', lastSurah: 1 }, store.get('settings', {}));
+  const S = Object.assign({ wall: 'w6', city: AF.CITIES[0], method: 'UmmAlQura', madhab: 'Shafi', reciter: 'afs', lastSurah: 1, theme: 'glass', mtheme: 'same', hijri: false, zkRec: 'afs' }, store.get('settings', {}));
   const saveS = () => store.set('settings', S);
 
   /* ---------- иконки ---------- */
-  const I = (p, s = 22, sw = 1.7, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-  const F = (d, s = 22, c = '#fff') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="${c}"/></svg>`;
+  const I = (p, s = 22, sw = 1.7, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const F = (d, s = 22, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true" style="color:${c}"><path d="${d}" fill="currentColor"/></svg>`;
   const IC = {
     back: '<path d="M15 5l-7 7 7 7"/>', chev: '<path d="M9 5l7 7-7 7"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12h2.2M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M5.5 18.5l1.6-1.6M16.9 7.1l1.6-1.6"/>',
@@ -53,21 +53,24 @@
     return `<span class="medal" style="width:${size}px;height:${size}px"><svg viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="mg${n}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a2410"/><stop offset="1" stop-color="#B8822E"/></linearGradient></defs><polygon points="${pts.join(' ')}" fill="url(#mg${n})" stroke="#F3D99C" stroke-width="1.2" stroke-linejoin="round"/><circle cx="18" cy="18" r="11.5" fill="none" stroke="#F3D99C" stroke-opacity=".4" stroke-width=".8"/></svg><b style="font-size:${n > 99 ? 10.5 : 12.5}px">${n}</b></span>`;
   }
   function mono(r, size = 56) {
+    if (r.photo) return `<img class="rph" src="img/rec/${r.id}.jpg" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px">`;
     return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="flex:none"><defs><radialGradient id="mr${r.id}${size}" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#C9963E"/><stop offset=".55" stop-color="#6a4416"/><stop offset="1" stop-color="#2a1606"/></radialGradient><linearGradient id="mt${r.id}${size}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1CF"/><stop offset="1" stop-color="#F0C46A"/></linearGradient></defs><circle cx="50" cy="50" r="47" fill="url(#mr${r.id}${size})" stroke="url(#mt${r.id}${size})" stroke-width="2.5"/><circle cx="50" cy="50" r="40" fill="none" stroke="url(#mt${r.id}${size})" stroke-opacity=".35"/><text x="50" y="53" text-anchor="middle" dominant-baseline="central" font-family="Amiri" font-weight="700" font-size="46" fill="url(#mt${r.id}${size})">${r.l}</text></svg>`;
   }
-  const top = (title, back = '#/', right = '') => `<div class="top"><a href="${back}" class="ib g press" aria-label="Назад">${I(IC.back, 18, 2)}</a><div class="t sh">${esc(title)}</div><div style="min-width:42px;display:flex;justify-content:flex-end">${right}</div></div>`;
+  const top = (title, back = '#/', right = '') => `<div class="top"><a href="${back}" data-back class="ib g press" aria-label="Назад">${I(IC.back, 18, 2)}</a><div class="t sh">${esc(title)}</div><div style="min-width:42px;display:flex;justify-content:flex-end">${right}</div></div>`;
   let toastT;
   function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); }
 
   /* ---------- фон ---------- */
   function applyWall() {
     const w = AF.WALLS.find(x => x.id === S.wall) || AF.WALLS[0];
-    const bg = $('#bg'), b2 = $('#bg2'), x = w.pos.split(' ')[0];
-    bg.style.backgroundImage = b2.style.backgroundImage = `url(img/walls/${w.id}.jpg)`; bg.style.backgroundPosition = w.pos;
+    const bg = $('#bg'), b2 = $('#bg2'), bb = $('#bgb'), x = w.pos.split(' ')[0], url = `url(img/walls/${w.id}.jpg)`;
+    bg.style.backgroundImage = b2.style.backgroundImage = bb.style.backgroundImage = url; bg.style.backgroundPosition = w.pos; bb.style.backgroundPosition = w.pos;
     document.documentElement.style.setProperty('--wx', x);
     if (w.H) { document.documentElement.style.setProperty('--wH', w.H + 'vh'); document.documentElement.style.setProperty('--wT', w.top + 'vh'); bg.classList.add('fit'); b2.classList.add('fit'); }
     else { bg.classList.remove('fit'); b2.classList.remove('fit'); }
   }
+  const THEMES = [['glass', 'Прозрачная', 'linear-gradient(160deg,#6b5a45,#2a2018)', 'rgba(255,255,255,.22)'], ['red', 'Красная', 'radial-gradient(120% 60% at 90% 0%,#7a0f19,#0a0405 70%)', '#C8102E'],
+    ['white', 'Светлая', 'linear-gradient(180deg,#F8F2E7,#EFE5D3)', '#C29447'], ['graphite', 'Графит', 'radial-gradient(100% 50% at 50% 0%,#5a3d18,#151413 70%)', '#F09A2E']];
 
   /* ---------- сеть с кэшем ---------- */
   async function getJSON(url, key) {
@@ -111,7 +114,21 @@
 
   /* ---------- аудио ---------- */
   const audio = new Audio(); audio.preload = 'none';
-  const P = { mode: null, reciter: null, surah: null, ayahs: null, ayahIdx: -1, repeat: false, rate: 1 };
+  const P = { mode: null, reciter: null, surah: null, ayahs: null, ayahIdx: -1, repeat: false, rate: 1, zk: null };
+  const ZK_BASE = 'https://archive.org/download/makkah-live.-net-athkar-01/MakkahLive.Net_athkar_';
+  const ZK_REC = [{ id: 'afs', ru: 'Мишари аль-Афаси', f: { morning: '03', evening: '04', sleep: '11' } }, { id: 'fab', ru: 'Фарес Аббад', f: { morning: '05', evening: '06' } }, { id: 'jbr', ru: 'Мухаммад Джибриль', f: { morning: '07', evening: '08' } }];
+  const zkRec = () => ZK_REC.find(r => r.id === S.zkRec) || ZK_REC[0];
+  const zkFile = (cat, r) => { r = r || zkRec(); const f = r.f[cat] || ZK_REC[0].f[cat]; return f ? ZK_BASE + f + '.mp3' : null; };
+  const zkRecFor = cat => { const r = zkRec(); return r.f[cat] ? r : ZK_REC[0]; };
+  const ZK_T = { morning: 'Утренние азкары', evening: 'Вечерние азкары', sleep: 'Азкары перед сном' };
+  function playZk(cat) {
+    const u = zkFile(cat); if (!u) return;
+    if (P.mode === 'zk' && P.zk === cat) { toggle(); return; }
+    Object.assign(P, { mode: 'zk', zk: cat, ayahs: null, ayahIdx: -1 });
+    audio.src = u; audio.playbackRate = 1; audio.play().catch(() => toast('Не удалось воспроизвести'));
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: ZK_T[cat], artist: zkRecFor(cat).ru, album: 'Al-Furqan', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    updPlayers();
+  }
   const recById = id => AF.RECITERS.find(r => r.id === id) || AF.RECITERS[0];
   function playSurah(n, recId) {
     const r = recById(recId || S.reciter); S.reciter = r.id; S.lastSurah = n; saveS();
@@ -124,13 +141,15 @@
     audio.src = AYAH_AUDIO(ayahs[idx].number); audio.playbackRate = P.rate; audio.play().catch(() => toast('Не удалось воспроизвести'));
     mediaMeta(); updPlayers(); hlAyah();
   }
-  function toggle() { if (!audio.src) { playSurah(S.lastSurah || 1); return; } audio.paused ? audio.play() : audio.pause(); }
+  function toggle() { if (!audio.src || (P.mode === 'zk' && !location.hash.startsWith('#/az'))) { playSurah(S.lastSurah || 1); return; } audio.paused ? audio.play() : audio.pause(); }
   function step(d) {
+    if (P.mode === 'zk') return;
     if (P.mode === 'ayah' && P.ayahs) { const i = P.ayahIdx + d; if (i >= 0 && i < P.ayahs.length) playAyahs(P.surah, P.ayahs, i); return; }
     const n = (P.surah || S.lastSurah || 1) + d; if (n >= 1 && n <= 114) playSurah(n);
   }
   audio.addEventListener('ended', () => {
     if (P.mode === 'ayah' && P.ayahs) { if (P.ayahIdx + 1 < P.ayahs.length) playAyahs(P.surah, P.ayahs, P.ayahIdx + 1); else { P.ayahIdx = -1; hlAyah(); updPlayers(); } return; }
+    if (P.mode === 'zk') { updPlayers(); return; }
     if (P.repeat) { audio.currentTime = 0; audio.play(); } else if (P.surah < 114) playSurah(P.surah + 1);
   });
   ['play', 'pause'].forEach(e => audio.addEventListener(e, updPlayers));
@@ -146,7 +165,8 @@
     navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
   }
   function updPlayers() {
-    $$('[data-pp]').forEach(b => b.innerHTML = F(audio.paused ? PLAY : PAUSE, +b.dataset.pp || 20, b.dataset.c || '#fff'));
+    $$('[data-pp]').forEach(b => b.innerHTML = F(audio.paused ? PLAY : PAUSE, +b.dataset.pp || 20, b.dataset.c || 'currentColor'));
+    $$('[data-zkpp]').forEach(b => { const on = P.mode === 'zk' && P.zk === b.dataset.zkpp && !audio.paused; b.innerHTML = F(on ? PAUSE : PLAY, +b.dataset.s || 18) + (b.dataset.lb ? `<span>${b.dataset.lb}</span>` : ''); b.classList.toggle('on', on); });
     $$('[data-ptitle]').forEach(e => { const sn = (store.get('c.surahs') || [])[(P.surah || S.lastSurah || 1) - 1]; e.textContent = (P.surah || S.lastSurah || 1) + '. ' + (sn ? sn.englishName : 'Аль-Фатиха'); });
     $$('[data-prec]').forEach(e => e.textContent = (P.reciter || recById(S.reciter)).ru);
   }
@@ -158,7 +178,8 @@
   }
   function hlAyah() {
     $$('[data-ai]').forEach(e => e.classList.toggle('cur', P.mode === 'ayah' && +e.dataset.s === P.surah && +e.dataset.ai === P.ayahIdx));
-    const cur = $('[data-ai].cur'); if (cur) cur.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const cur = $('[data-ai].cur');
+    if (cur) { const pg = cur.closest('.mpage'); if (pg) pg.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); else cur.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     $$('[data-aylabel]').forEach(e => e.textContent = P.mode === 'ayah' && P.ayahIdx >= 0 ? 'Читается аят ' + (P.ayahIdx + 1) + ' из ' + P.ayahs.length : 'Нажмите на аят, чтобы слушать');
   }
 
@@ -168,13 +189,13 @@
 
   V.home = () => {
     const np = nextPrayer(), t = times();
-    const cells = PR.map(([k, nm]) => `<div class="c ${np.cur === k ? 'on' : ''}">${I(PRAYER_IC[k], 24, 1.7, np.cur === k ? '#F3C766' : '#fff')}<span class="tm sh">${hm(t[k])}</span><span class="nm sh">${nm}</span><span class="bar"></span></div>`).join('');
+    const cells = PR.map(([k, nm]) => `<div class="c ${np.cur === k ? 'on' : ''}">${I(PRAYER_IC[k], 24, 1.7, np.cur === k ? 'var(--gold)' : '#fff')}<span class="tm sh">${hm(t[k])}</span><span class="nm sh">${nm}</span><span class="bar"></span></div>`).join('');
     const tiles = [['quran', 'Коран', '#/quran'], ['listen', 'Слушать', '#/listen'], ['tasbih', 'Азкары', '#/azkar'], ['names', '99 имён', '#/names'], ['kaaba', 'Кааба', '#/qibla'], ['quiz', 'Викторина', '#/quiz']]
       .map(([i, l, h], k) => `<a href="${h}" class="tile g press a d${3 + (k > 2 ? 1 : 0)}"><img src="img/ic/${i}.png" alt=""><span class="sh">${l}</span></a>`).join('');
     const r = recById(S.reciter);
-    return `<div class="homeWrap"><div class="hhead"><img class="logo" src="img/mark.png" alt="Al-Furqan"><a href="#/settings" class="pill g press sh">${I(IC.pin, 16, 1.8, '#F3C766')}${esc(S.city.name)}</a></div>
-      <div class="count sh a"><span style="font-size:13.5px;opacity:.92">до ${np.nm === 'Фаджр' ? 'Фаджра' : np.nm === 'Зухр' ? 'Зухра' : np.nm === 'Аср' ? 'Асра' : np.nm === 'Магриб' ? 'Магриба' : 'Иши'}</span><span class="n" id="left">${fmtLeft(np.at - new Date())}</span></div>
-      <div class="hijri sh muted">${hijri()}</div>
+    return `<div class="homeWrap"><div class="hhead"><img class="logo" src="img/mark.png" alt="Al-Furqan"><a href="#/settings" class="pill g press sh">${I(IC.pin, 16, 1.8, 'var(--gold)')}${esc(S.city.name)}</a></div>
+      <div class="count sh"><span class="lb">до ${np.nm === 'Фаджр' ? 'Фаджра' : np.nm === 'Зухр' ? 'Зухра' : np.nm === 'Аср' ? 'Асра' : np.nm === 'Магриб' ? 'Магриба' : 'Иши'} · ${hm(np.at)}</span><span class="n" id="left">${fmtLeft(np.at - new Date())}</span></div>
+      ${S.hijri ? `<div class="hijri sh muted">${hijri()}</div>` : ''}
       <div class="homeSpacer"></div>
       <div class="stack">
         <div class="g pray a d1">${cells}</div>
@@ -188,7 +209,7 @@
   V.home.after = () => {
     clearInterval(ticker);
     let np = nextPrayer();
-    ticker = setInterval(() => { const el = $('#left'); if (!el) return clearInterval(ticker); const ms = np.at - new Date(); if (ms <= 0) { render(); return; } el.textContent = fmtLeft(ms); }, 1000);
+    ticker = setInterval(() => { const el = $('#left'); if (!el) return clearInterval(ticker); const ms = np.at - new Date(); if (ms <= 0) { render(true); return; } el.textContent = fmtLeft(ms); }, 1000);
     surahList().then(updPlayers).catch(() => {});
   };
 
@@ -215,32 +236,53 @@
     n = +n; S.lastSurah = n; saveS();
     try {
       const [ar, ru] = await surahText(n); const favs = store.get('favs', []);
-      const ayahs = ar.ayahs.map((a, i) => ({ number: a.number, n: a.numberInSurah, ar: cleanAyah(a.text, n, i), ru: ru.ayahs[i].text }));
-      const body = readMode === 'mushaf'
-        ? `<div class="gd mushaf a">${n !== 1 && n !== 9 ? `<div class="bism qr">${BISM}</div>` : ''}<div class="txt qr">${ayahs.map((a, i) => `<span class="seg" data-s="${n}" data-ai="${i}">${esc(a.ar)} <span class="am">﴿${AR_DIG(a.n)}﴾</span></span>`).join(' ')}</div></div>`
-        : (n !== 1 && n !== 9 ? `<div class="bism qr sh">${BISM}</div>` : '') + ayahs.map((a, i) => `<div class="gd ayah" data-s="${n}" data-ai="${i}">
-            <div class="row" style="justify-content:space-between"><span class="num">${n}:${a.n}</span><span class="row" style="gap:14px"><button class="press" data-share="${i}" aria-label="Поделиться">${I(IC.share, 18, 1.7, 'rgba(255,255,255,.7)')}</button><button class="press" data-fav="${n}:${a.n}" aria-label="В избранное">${I(IC.bm, 18, 1.7, favs.some(f => f.ref === n + ':' + a.n) ? '#F3C766' : 'rgba(255,255,255,.7)')}</button></span></div>
-            <div class="at qr">${esc(a.ar)} <span class="am">﴿${AR_DIG(a.n)}﴾</span></div><div class="tr">${esc(a.ru)}</div></div>`).join('');
-      $('#sv').innerHTML = `${top(ar.englishName, '#/quran')}
-        <div class="a" style="text-align:center;margin:-4px 0 14px"><div class="ar goldtxt" style="font-size:42px;font-weight:700;line-height:1.35;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))">${esc(ar.name)}</div>
+      if (!$('#sv')) return;
+      const ayahs = ar.ayahs.map((a, i) => ({ number: a.number, n: a.numberInSurah, page: a.page, ar: cleanAyah(a.text, n, i), ru: ru.ayahs[i].text }));
+      const snav = `<div class="snav">${n > 1 ? `<a class="g pill press" data-rep href="#/surah/${n - 1}">‹ Предыдущая</a>` : '<span></span>'}${n < 114 ? `<a class="g pill press" data-rep href="#/surah/${n + 1}">Следующая ›</a>` : ''}</div>`;
+      const sname = esc(ar.name.replace('سُورَةُ ', ''));
+      let html;
+      if (readMode === 'mushaf') {
+        const pages = []; ayahs.forEach((a, i) => { const last = pages[pages.length - 1]; if (!last || last.p !== a.page) pages.push({ p: a.page, items: [] }); pages[pages.length - 1].items.push([a, i]); });
+        const mt = S.mtheme === 'same' ? '' : ` data-mt="${S.mtheme}"`;
+        html = `<div class="mtop"><a href="#/quran" data-back class="ib g press" aria-label="Назад">${I(IC.back, 18, 2)}</a><div class="grow" style="min-width:0"><div class="sh" style="font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ar.englishName)}</div><div class="muted" style="font-size:12px">${AF.SURA_RU[n - 1]} · <span id="pgi">стр. ${pages[0].p}</span></div></div>
+          <div class="g seg2" style="width:176px;flex:none"><button data-mode="cards">По аятам</button><button data-mode="mushaf" class="on">Мусхаф</button></div></div>
+          <div class="mpages" id="mp">${pages.map((pg, k) => `<div class="mpage gd" data-pg="${pg.p}"${mt}>${k === 0 ? `<div class="shead"><span>سورة ${sname}</span></div>${n !== 1 && n !== 9 ? `<div class="bism qr">${BISM}</div>` : ''}` : ''}
+            <div class="txt qr">${pg.items.map(([a, i]) => `<span class="seg" data-s="${n}" data-ai="${i}">${esc(a.ar)} <span class="am">﴿${AR_DIG(a.n)}﴾</span></span>`).join(' ')}</div><div class="pn">стр. ${pg.p} · ${k + 1} из ${pages.length}</div></div>`).join('')}</div>${snav}`;
+      } else {
+        html = `${top(ar.englishName, '#/quran')}
+        <div style="text-align:center;margin:-4px 0 14px"><div class="ar goldtxt" style="font-size:42px;font-weight:700;line-height:1.35">${esc(ar.name)}</div>
         <div class="muted sh" style="font-size:13.5px">${AF.SURA_RU[n - 1]}</div><div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><span class="badge gold">${ar.numberOfAyahs} ${ayW(ar.numberOfAyahs)}</span><span class="badge">${ar.revelationType === 'Meccan' ? 'Мекканская' : 'Мединская'}</span></div>
-        <div class="g seg2" style="margin:14px auto 0;max-width:260px"><button data-mode="cards" class="${readMode === 'cards' ? 'on' : ''}">По аятам</button><button data-mode="mushaf" class="${readMode === 'mushaf' ? 'on' : ''}">Мусхаф</button></div></div>
-        <div class="stack">${body}</div>
-        <div class="row" style="justify-content:space-between;margin-top:14px">${n > 1 ? `<a class="g pill press" href="#/surah/${n - 1}">‹ Предыдущая</a>` : '<span></span>'}${n < 114 ? `<a class="g pill press" href="#/surah/${n + 1}">Следующая ›</a>` : ''}</div>
-        <div class="dock"><div class="g mini" style="border-radius:24px"><div class="cover" style="width:44px;height:44px">${mono(recById('afs'), 44)}</div><div class="grow"><div style="font-size:14px;font-weight:600">Мишари аль-Афаси</div><div class="muted" style="font-size:12px" data-aylabel></div></div><button class="playb press" data-act="ayplay" data-pp="18" aria-label="Играть"></button></div></div>`;
-      document.body.classList.add('noNav');
+        <div class="g seg2" style="margin:14px auto 0;max-width:260px"><button data-mode="cards" class="on">По аятам</button><button data-mode="mushaf">Мусхаф</button></div></div>
+        <div class="stack">${n !== 1 && n !== 9 ? `<div class="bism qr sh">${BISM}</div>` : ''}${ayahs.map((a, i) => `<div class="gd ayah" data-s="${n}" data-ai="${i}">
+            <div class="row" style="justify-content:space-between"><span class="num">${n}:${a.n}</span><span class="row" style="gap:14px"><button class="press" data-share="${i}" aria-label="Поделиться">${I(IC.share, 18, 1.7, 'var(--dim)')}</button><button class="press" data-fav="${n}:${a.n}" aria-label="В избранное">${I(IC.bm, 18, 1.7, favs.some(f => f.ref === n + ':' + a.n) ? 'var(--gold)' : 'var(--dim)')}</button></span></div>
+            <div class="at qr">${esc(a.ar)} <span class="am">﴿${AR_DIG(a.n)}﴾</span></div><div class="tr">${esc(a.ru)}</div></div>`).join('')}</div>${snav}`;
+      }
+      $('#sv').innerHTML = html;
+      $('#dockHost').innerHTML = `<div class="dock"><div class="g mini"><a href="#/player" class="row grow press" style="gap:12px;min-width:0" aria-label="Открыть плеер"><div class="cover" style="width:44px;height:44px">${mono(recById('afs'), 44)}</div><div class="grow"><div style="font-size:14px;font-weight:600">Мишари аль-Афаси</div><div class="muted" style="font-size:12px" data-aylabel></div></div></a><button class="playb press" data-act="ayplay" data-pp="18" aria-label="Играть"></button></div></div>`;
+      document.body.classList.add('noNav', 'hasDock');
+      if (readMode === 'mushaf') fitMushaf();
       $$('[data-ai]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('button')) return; playAyahs(n, ayahs, +el.dataset.ai); }));
-      $$('[data-mode]').forEach(b => b.onclick = () => { readMode = b.dataset.mode; store.set('readMode', readMode); render(); });
+      $$('[data-mode]').forEach(b => b.onclick = () => { if (readMode === b.dataset.mode) return; readMode = b.dataset.mode; store.set('readMode', readMode); render(true); });
       $$('[data-fav]').forEach(b => b.onclick = () => {
         const ref = b.dataset.fav, i = ayahs.findIndex(a => n + ':' + a.n === ref); let f = store.get('favs', []);
         if (f.some(x => x.ref === ref)) { f = f.filter(x => x.ref !== ref); toast('Убрано из избранного'); } else { f.unshift({ ref, ar: ayahs[i].ar, ru: ayahs[i].ru, name: ar.englishName }); toast('Добавлено в избранное'); }
-        store.set('favs', f); b.innerHTML = I(IC.bm, 18, 1.7, f.some(x => x.ref === ref) ? '#F3C766' : 'rgba(255,255,255,.7)');
+        store.set('favs', f); b.innerHTML = I(IC.bm, 18, 1.7, f.some(x => x.ref === ref) ? 'var(--gold)' : 'var(--dim)');
       });
       $$('[data-share]').forEach(b => b.onclick = () => shareAyah(ayahs[+b.dataset.share].ar, ayahs[+b.dataset.share].ru, ar.englishName + ', ' + n + ':' + ayahs[+b.dataset.share].n));
-      $('[data-act=ayplay]').onclick = () => { if (P.mode === 'ayah' && P.surah === n && P.ayahIdx >= 0) toggle(); else playAyahs(n, ayahs, 0); };
+      $('[data-act=ayplay]').onclick = e => { e.stopPropagation(); if (P.mode === 'ayah' && P.surah === n && P.ayahIdx >= 0) toggle(); else playAyahs(n, ayahs, 0); };
       updPlayers(); hlAyah();
-    } catch (e) { $('#sv').innerHTML = top('Коран', '#/quran') + errBox(); }
+    } catch (e) { if ($('#sv')) $('#sv').innerHTML = top('Коран', '#/quran') + errBox(); }
   };
+  /* мусхаф: высота страницы по экрану, шрифт подгоняется, чтобы страница помещалась целиком */
+  function fitMushaf() {
+    const mp = $('#mp'); if (!mp) return;
+    const avail = window.innerHeight - mp.getBoundingClientRect().top - 46 - 96;
+    document.documentElement.style.setProperty('--mph', Math.max(380, Math.round(avail)) + 'px');
+    $$('.mpage', mp).forEach(pg => { const t = $('.txt', pg); let fs = 24; t.style.setProperty('--fs', fs + 'px'); while (t.scrollHeight > t.clientHeight + 2 && fs > 18) { fs -= 1; t.style.setProperty('--fs', fs + 'px'); } if (t.scrollHeight > t.clientHeight + 2) t.style.overflowY = 'auto'; });
+    const pgs = $$('.mpage', mp);
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > .6) { const el = $('#pgi'); if (el) el.textContent = 'стр. ' + e.target.dataset.pg; } }), { root: mp, threshold: [.6] });
+    pgs.forEach(p => io.observe(p));
+  }
   function shareAyah(ar, ru, ref) {
     const text = ar + '\n\n' + ru + '\n\n— ' + ref + ' (перевод Э. Кулиева)\nAl-Furqan';
     if (navigator.share) navigator.share({ text }).catch(() => {}); else if (navigator.clipboard) { navigator.clipboard.writeText(text); toast('Скопировано'); }
@@ -249,9 +291,9 @@
   V.listen = () => {
     const r = recById(S.reciter); const sn = (store.get('c.surahs') || [])[(S.lastSurah || 1) - 1];
     return `${top('Слушать Коран', '#/')}
-      <a href="#/player" class="g mini press a" style="margin-bottom:6px">${mono(r, 56)}<div class="grow"><div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#F3C766;font-weight:700">Продолжить</div><div style="font-size:15.5px;font-weight:600" data-ptitle>${S.lastSurah}. ${sn ? esc(sn.englishName) : ''}</div><div class="muted" style="font-size:12px" data-prec>${esc(r.ru)}</div></div><span class="playb" data-pp="18" data-c="#fff"></span></a>
+      <a href="#/player" class="g mini press a" style="margin-bottom:6px">${mono(r, 56)}<div class="grow"><div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:700">Продолжить</div><div style="font-size:15.5px;font-weight:600" data-ptitle>${S.lastSurah}. ${sn ? esc(sn.englishName) : ''}</div><div class="muted" style="font-size:12px" data-prec>${esc(r.ru)}</div></div><span class="playb" data-pp="18" data-c="#fff"></span></a>
       <div class="sec sh">Чтецы</div>
-      <div class="ngrid a d1">${AF.RECITERS.map(x => `<a href="#/reciter/${x.id}" class="g press" style="padding:14px 6px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px">${mono(x, 64)}<div style="font-size:13px;font-weight:600;line-height:1.25">${esc(x.ru)}</div><div class="ar" style="font-size:14px;color:#F3C766;line-height:1.2">${esc(x.ar)}</div></a>`).join('')}</div>`;
+      <div class="ngrid a d1">${AF.RECITERS.map(x => `<a href="#/reciter/${x.id}" class="g press" style="padding:14px 6px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px">${mono(x, 64)}<div style="font-size:13px;font-weight:600;line-height:1.25">${esc(x.ru)}</div><div class="ar" style="font-size:14px;color:var(--gold);line-height:1.2">${esc(x.ar)}</div></a>`).join('')}</div>`;
   };
   V.listen.after = () => updPlayers();
 
@@ -267,7 +309,7 @@
     $('[data-playall]').onclick = () => { playSurah(1, r.id); location.hash = '#/player'; };
     try {
       const list = await surahList();
-      $('#rl').innerHTML = list.map(s => `<button class="g li press" style="text-align:left;width:100%" data-ps="${s.number}">${medal(s.number, 34)}<div class="grow"><div class="tt" style="font-size:14.5px">${esc(s.englishName)}</div><div class="st">${AF.SURA_RU[s.number - 1]}</div></div><span class="ar" style="font-size:19px;color:#F3C766">${esc(s.name.replace('سُورَةُ ', ''))}</span></button>`).join('');
+      $('#rl').innerHTML = list.map(s => `<button class="g li press" style="text-align:left;width:100%" data-ps="${s.number}">${medal(s.number, 34)}<div class="grow"><div class="tt" style="font-size:14.5px">${esc(s.englishName)}</div><div class="st">${AF.SURA_RU[s.number - 1]}</div></div><span class="ar" style="font-size:19px;color:var(--gold)">${esc(s.name.replace('سُورَةُ ', ''))}</span></button>`).join('');
       $$('[data-ps]').forEach(b => b.onclick = () => { playSurah(+b.dataset.ps, r.id); location.hash = '#/player'; });
     } catch (e) { $('#rl').innerHTML = errBox(); }
   };
@@ -275,16 +317,17 @@
   V.player = () => {
     const n = P.surah || S.lastSurah || 1; const r = P.reciter || recById(S.reciter); const sn = (store.get('c.surahs') || [])[n - 1];
     return `<div style="display:flex;flex-direction:column;min-height:calc(100vh - 60px - var(--safe-t) - var(--safe-b))">
-      ${top('', '#/listen', `<button class="ib g press" data-act="speed" aria-label="Скорость" style="font-size:12.5px;font-weight:700;color:#FFE2A0">${P.rate}×</button>`)}
+      ${top('', '#/listen', `<button class="ib g press" data-act="speed" aria-label="Скорость" style="font-size:12.5px;font-weight:700;color:var(--gold)">${P.rate}×</button>`)}
       <div class="a" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;margin-top:8px">
         <div style="filter:drop-shadow(0 0 16px rgba(255,200,120,.35))">${medal(n, 64)}</div>
         <div class="bigtitle sh" style="margin-top:10px">${sn ? esc(sn.englishName) : 'Сура ' + n}</div>
         <div class="ar goldtxt bigar" style="font-weight:700">${sn ? esc(sn.name.replace('سُورَةُ ', '')) : ''}</div>
-        <div class="sh" style="font-size:16px;color:rgba(255,255,255,.85)">${AF.SURA_RU[n - 1]}</div>
-        ${sn ? `<div style="display:flex;gap:8px;margin-top:6px"><span class="badge" style="font-size:13px;padding:6px 14px">${sn.numberOfAyahs} ${ayW(sn.numberOfAyahs)}</span><span class="badge" style="font-size:13px;padding:6px 14px">${sn.revelationType === 'Meccan' ? 'Мекканская' : 'Мединская'}</span></div>` : ''}</div>
+        <div class="sh" style="font-size:16px;color:var(--text2)">${AF.SURA_RU[n - 1]}</div>
+        ${sn ? `<div style="display:flex;gap:8px;margin-top:6px"><span class="badge" style="font-size:13px;padding:6px 14px">${sn.numberOfAyahs} ${ayW(sn.numberOfAyahs)}</span><span class="badge" style="font-size:13px;padding:6px 14px">${sn.revelationType === 'Meccan' ? 'Мекканская' : 'Мединская'}</span></div>` : ''}
+        ${P.mode === 'ayah' ? `<div class="badge gold" style="font-size:13px;padding:6px 14px;margin-top:4px" data-aylabel></div>` : ''}</div>
       <div style="flex:1;min-height:24px"></div>
       <div class="stack" style="gap:16px">
-        <a href="#/reciter/${r.id}" class="g press" style="display:flex;align-items:center;gap:14px;padding:12px 14px 12px 12px;border-radius:24px">${mono(r, 68)}<div class="grow"><div style="font-size:18px;font-weight:700">${esc(r.ru)}</div><div class="ar" style="font-size:17px;color:#F3C766;text-align:left">${esc(r.ar)}</div></div>${I(IC.chev, 22, 2)}</a>
+        <a href="#/reciter/${r.id}" class="g press" style="display:flex;align-items:center;gap:14px;padding:12px 14px 12px 12px;border-radius:24px">${mono(r, 68)}<div class="grow"><div style="font-size:18px;font-weight:700">${esc(r.ru)}</div><div class="ar" style="font-size:17px;color:var(--gold);text-align:left">${esc(r.ar)}</div></div>${I(IC.chev, 22, 2)}</a>
         <div><div class="prog" data-prog><i></i><b style="left:0"></b></div><div class="times"><span data-tcur>0:00</span><span data-tdur>0:00</span></div></div>
         <div class="ctl"><button class="cb press" data-act="prev" aria-label="Предыдущая сура">${F('M5 4h2.6v16H5zM20 4.6v14.8L8.6 12z', 24)}</button><button class="cb press" data-act="rew" aria-label="Назад 10 секунд">${F('M12 12l9 6V6zM2.5 12l9 6V6z', 24)}</button>
           <button class="cb big press" data-act="toggle" data-pp="32" aria-label="Играть"></button>
@@ -295,7 +338,8 @@
   };
   V.player.after = () => {
     document.body.classList.add('noNav');
-    surahList().then(() => { if (!$('.bigtitle') || $('.bigtitle').textContent.startsWith('Сура')) render(); }).catch(() => {});
+    if (!store.get('c.surahs')) surahList().then(() => { if ($('.bigtitle') && $('.bigtitle').textContent.startsWith('Сура')) render(true); }).catch(() => {});
+    hlAyah();
     const pr = $('[data-prog]');
     const seek = e => { const r = pr.getBoundingClientRect(); const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left; if (audio.duration) audio.currentTime = Math.max(0, Math.min(1, x / r.width)) * audio.duration; };
     pr.addEventListener('pointerdown', e => { seek(e); pr.setPointerCapture(e.pointerId); pr.onpointermove = seek; });
@@ -316,12 +360,20 @@
   V.azkar = () => {
     const sm = (id) => { const c = AF.AZKAR.find(x => x.id === id), p = azProg(id); const d = c.items.filter((it, i) => (p[i] || 0) >= it.n).length; return [d, c.items.length]; };
     const [md, mt] = sm('morning'), [ed, et] = sm('evening'); const st = streak();
-    const ring = (d, t, ic) => `<div style="position:relative;width:54px;height:54px;flex:none">${ringSvg(d / t, 54, 5, d === t ? '#4CC38A' : '#F3C766')}<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${I(ic, 20, 1.7, '#F3C766')}</div></div>`;
+    const ring = (d, t, ic) => `<div style="position:relative;width:54px;height:54px;flex:none">${ringSvg(d / t, 54, 5, d === t ? '#4CC38A' : 'var(--gold)')}<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${I(ic, 20, 1.7, 'var(--gold)')}</div></div>`;
     return `${top('Азкары', '#/')}
       <div class="g a" style="padding:14px;display:flex;gap:12px"><a href="#/az/morning/0" class="row grow press">${ring(md, mt, IC.sun)}<div><div style="font-size:14px;font-weight:600">Утренние</div><div class="muted" style="font-size:12px">${md} из ${mt}${md === mt ? ' ✓' : ''}</div></div></a>
       <a href="#/az/evening/0" class="row grow press">${ring(ed, et, IC.moon)}<div><div style="font-size:14px;font-weight:600">Вечерние</div><div class="muted" style="font-size:12px">${ed} из ${et}${ed === et ? ' ✓' : ''}</div></div></a></div>
-      ${st ? `<div class="sh row" style="gap:8px;font-size:13px;margin:10px 2px">${I('<path d="M12 3c1 3 4 4.5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"/>', 18, 1.7, '#F3C766')}<span><b>${st} ${st % 10 === 1 && st % 100 !== 11 ? 'день' : (st % 10 >= 2 && st % 10 <= 4 && (st % 100 < 12 || st % 100 > 14)) ? 'дня' : 'дней'} подряд</b> <span class="muted">читаете утренние азкары</span></span></div>` : '<div style="height:12px"></div>'}
-      <div class="stack a d1" style="gap:8px">${AF.AZKAR.map(c => `<a href="#/az/${c.id}/0" class="g li press"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);flex:none">${I(IC[c.icon], 21, 1.6, '#F3C766')}</span><div class="grow"><div class="tt">${c.title}</div><div class="st">${c.items.length} · ${c.sub}</div></div>${I(IC.chev, 18, 1.8, 'rgba(255,255,255,.6)')}</a>`).join('')}</div>`;
+      ${st ? `<div class="sh row" style="gap:8px;font-size:13px;margin:10px 2px">${I('<path d="M12 3c1 3 4 4.5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"/>', 18, 1.7, 'var(--gold)')}<span><b>${st} ${st % 10 === 1 && st % 100 !== 11 ? 'день' : (st % 10 >= 2 && st % 10 <= 4 && (st % 100 < 12 || st % 100 > 14)) ? 'дня' : 'дней'} подряд</b> <span class="muted">читаете утренние азкары</span></span></div>` : '<div style="height:12px"></div>'}
+      <div class="g zk" style="margin-bottom:10px"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--chip);flex:none">${I('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>', 21, 1.6, 'var(--gold)')}</span>
+        <div class="grow"><div class="tt" style="font-size:15px;font-weight:600">Слушать азкары</div><button class="muted press" data-zkrec style="font-size:12.5px;text-align:left">Чтец: <b style="color:var(--gold)">${esc(zkRec().ru)}</b> ▾</button></div>
+        <div class="col" style="gap:6px">${[['morning', 'Утро'], ['evening', 'Вечер']].map(([c, l]) => `<button class="zkb press" data-zkpp="${c}" data-s="14" data-lb="${l}" aria-label="${ZK_T[c]}"></button>`).join('')}</div></div>
+      <div class="stack" style="gap:8px">${AF.AZKAR.map(c => `<a href="#/az/${c.id}/0" class="g li press"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--chip);flex:none">${I(IC[c.icon], 21, 1.6, 'var(--gold)')}</span><div class="grow"><div class="tt">${c.title}</div><div class="st">${c.items.length} · ${c.sub}</div></div>${I(IC.chev, 18, 1.8, 'var(--dim)')}</a>`).join('')}</div>`;
+  };
+  V.azkar.after = () => {
+    $$('[data-zkpp]').forEach(b => b.onclick = () => playZk(b.dataset.zkpp));
+    $('[data-zkrec]').onclick = () => { const i = ZK_REC.indexOf(zkRec()); S.zkRec = ZK_REC[(i + 1) % ZK_REC.length].id; saveS(); $('[data-zkrec] b').textContent = zkRec().ru; if (P.mode === 'zk') { const c = P.zk; P.zk = null; audio.pause(); playZk(c); } toast('Чтец азкаров: ' + zkRec().ru); };
+    updPlayers();
   };
   V.az = (id, idx) => `<div id="azv"><div class="spin"></div></div>`;
   V.az.after = async (id, idx) => {
@@ -336,27 +388,38 @@
       } catch (e) { ar = ''; ru = 'Нет соединения. Текст суры загрузится, когда появится интернет.'; }
     }
     let cnt = azProg(id)[idx] || 0;
-    const draw = () => {
-      $('#azv').innerHTML = `${top(c.title, '#/azkar', `<span class="g pill" style="padding:7px 11px;font-weight:700">${idx + 1} / ${c.items.length}</span>`)}
+    const hasAudio = !!zkFile(id);
+    const RS = 168, RW = 7, RR = (RS - RW) / 2, RC = 2 * Math.PI * RR;
+    if (!$('#azv')) return;
+    $('#azv').innerHTML = `${top(c.title, '#/azkar', `<span class="g pill" style="padding:7px 11px;font-weight:700">${idx + 1} / ${c.items.length}</span>`)}
         <div class="segs" style="margin:-2px 2px 12px">${c.items.map((x, i) => `<i class="${i === idx ? 'cur' : (azProg(id)[i] || 0) >= x.n ? 'done' : ''}"></i>`).join('')}</div>
-        <div class="gd a" style="padding:16px 16px 14px;text-align:center;max-height:44vh;overflow:auto">
-          <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#F3C766;font-weight:700">${esc(it.title || 'Поминание №' + (idx + 1))}${it.n > 1 ? ' · ' + it.n + ' раз' : ''}</div>
-          ${ar ? `<div class="qr" style="font-size:${ar.length > 160 ? 24 : 30}px;line-height:1.95;margin-top:6px">${esc(ar)}</div>` : ''}
-          ${tr ? `<div style="font-size:14px;font-weight:600;color:#F3C766;margin-top:4px;line-height:1.45">${esc(tr)}</div>` : ''}
-          <div style="font-size:14px;line-height:1.55;color:rgba(255,255,255,.88);margin-top:8px">${esc(ru)}</div>
-          <div style="display:inline-block;font-size:11.5px;color:rgba(255,255,255,.75);margin-top:10px;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.14)">Источник: ${esc(it.src)}</div></div>
-        <button class="counter press" id="cnt" aria-label="Считать"><div class="in gd"></div>${ringSvg(cnt / it.n, 210, 8, cnt >= it.n ? '#4CC38A' : '#F3C766')}
-          <div class="v sh"><b>${cnt}</b><div class="muted" style="font-size:13px;margin-top:4px">из ${it.n}</div><div style="font-size:11px;color:#F3C766;margin-top:8px">${cnt >= it.n ? 'готово ✓' : 'нажмите для счёта'}</div></div></button>
-        <div class="row" style="justify-content:center;gap:18px;margin-top:10px"><button class="cb sm press" data-reset aria-label="Сбросить">${I(IC.reset, 22, 2)}</button>${ar && !it.q ? '' : ''}<button class="cb sm press" data-share aria-label="Поделиться">${I(IC.share, 22, 2)}</button></div>
-        <div class="row" style="margin-top:16px;gap:10px"><a class="btn g press" style="flex:1" href="#/az/${id}/${Math.max(0, idx - 1)}">‹ Назад</a>${idx < c.items.length - 1 ? `<a class="btn gold press" style="flex:2" href="#/az/${id}/${idx + 1}">Следующее ›</a>` : `<a class="btn gold press" style="flex:2" href="#/azkar">Готово</a>`}</div>`;
-      $('#cnt').onclick = () => {
-        if (cnt >= it.n) return; cnt++; setAzProg(id, idx, cnt); if (navigator.vibrate) navigator.vibrate(cnt >= it.n ? [30, 60, 30] : 12);
-        if (cnt >= it.n) { draw(); if (idx < c.items.length - 1) setTimeout(() => { if (location.hash === `#/az/${id}/${idx}`) go(`#/az/${id}/${idx + 1}`); }, 900); } else draw();
-      };
-      $('[data-reset]').onclick = () => { cnt = 0; setAzProg(id, idx, 0); draw(); };
-      $('[data-share]').onclick = () => { const text = (ar ? ar + '\n\n' : '') + (tr ? tr + '\n\n' : '') + ru + '\n\nИсточник: ' + it.src + '\nAl-Furqan'; if (navigator.share) navigator.share({ text }).catch(() => {}); else if (navigator.clipboard) { navigator.clipboard.writeText(text); toast('Скопировано'); } };
+        <div class="gd azcard">
+          <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700">${esc(it.title || 'Поминание №' + (idx + 1))}${it.n > 1 ? ' · ' + it.n + ' раз' : ''}</div>
+          ${ar ? `<div class="azar" style="font-size:${ar.length > 400 ? 25 : ar.length > 160 ? 29 : 35}px">${esc(ar)}</div>` : ''}
+          ${tr ? `<div style="font-size:14.5px;font-weight:600;color:var(--gold);margin-top:4px;line-height:1.45">${esc(tr)}</div>` : ''}
+          <div style="font-size:15px;line-height:1.55;color:var(--text2);margin-top:8px">${esc(ru)}</div>
+          <div style="display:inline-block;font-size:11.5px;color:var(--muted);margin-top:10px;padding:4px 10px;border-radius:10px;background:var(--chip)">Источник: ${esc(it.src)}</div></div>
+        <button class="counter" id="cnt" aria-label="Считать"><div class="in gd"></div><svg class="ring" width="${RS}" height="${RS}" viewBox="0 0 ${RS} ${RS}" aria-hidden="true"><circle cx="${RS / 2}" cy="${RS / 2}" r="${RR}" fill="none" stroke="var(--track)" stroke-width="${RW}"/><circle id="rg" cx="${RS / 2}" cy="${RS / 2}" r="${RR}" fill="none" stroke-width="${RW}" stroke-linecap="round" transform="rotate(-90 ${RS / 2} ${RS / 2})"/></svg>
+          <div class="v sh"><b id="cv">${cnt}</b><div class="muted" style="font-size:13px;margin-top:4px">из ${it.n}</div><div id="ch" style="font-size:11px;color:var(--gold);margin-top:7px"></div></div></button>
+        <div class="row" style="justify-content:center;gap:18px;margin-top:12px"><button class="cb sm press" data-reset aria-label="Сбросить">${I(IC.reset, 22, 2)}</button>${hasAudio ? `<button class="cb sm press" data-zkpp="${id}" data-s="20" aria-label="Слушать азкары"></button>` : ''}<button class="cb sm press" data-share aria-label="Поделиться">${I(IC.share, 22, 2)}</button></div>
+        <div class="row" style="margin-top:16px;gap:10px"><a class="btn g press" style="flex:1" data-rep href="#/az/${id}/${Math.max(0, idx - 1)}">‹ Назад</a>${idx < c.items.length - 1 ? `<a class="btn gold press" style="flex:2" data-rep href="#/az/${id}/${idx + 1}">Следующее ›</a>` : `<a class="btn gold press" style="flex:2" href="#/azkar" data-back>Готово</a>`}</div>`;
+    const upd = (bump) => {
+      const done = cnt >= it.n, rg = $('#rg');
+      rg.setAttribute('stroke', done ? '#4CC38A' : 'var(--gold)'); rg.setAttribute('stroke-dasharray', (RC * Math.min(1, cnt / it.n)).toFixed(1) + ' ' + RC.toFixed(1));
+      const v = $('#cv'); v.textContent = cnt; if (bump) { v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); }
+      $('#ch').textContent = done ? 'готово ✓' : 'нажмите для счёта';
+      const seg = $$('.segs i')[idx]; if (seg) seg.className = done ? 'done cur' : 'cur';
     };
-    draw(); document.body.classList.add('noNav');
+    upd(false);
+    $('#cnt').onclick = () => {
+      if (cnt >= it.n) { if (navigator.vibrate) navigator.vibrate(8); return; }
+      cnt++; setAzProg(id, idx, cnt); if (navigator.vibrate) navigator.vibrate(cnt >= it.n ? [35, 70, 35] : 28); upd(true);
+      if (cnt >= it.n && idx < c.items.length - 1) setTimeout(() => { if (location.hash === `#/az/${id}/${idx}`) { navDir = 'fwd'; location.replace(`#/az/${id}/${idx + 1}`); } }, 900);
+    };
+    $('[data-reset]').onclick = () => { cnt = 0; setAzProg(id, idx, 0); upd(false); };
+    const zb = $(`[data-zkpp="${id}"]`); if (zb) zb.onclick = () => playZk(id);
+    $('[data-share]').onclick = () => { const text = (ar ? ar + '\n\n' : '') + (tr ? tr + '\n\n' : '') + ru + '\n\nИсточник: ' + it.src + '\nAl-Furqan'; if (navigator.share) navigator.share({ text }).catch(() => {}); else if (navigator.clipboard) { navigator.clipboard.writeText(text); toast('Скопировано'); } };
+    document.body.classList.add('noNav'); updPlayers();
   };
 
   /* 99 имён */
@@ -367,12 +430,12 @@
       <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px" id="nm">
         <div class="ar goldtxt a" style="font-size:76px;font-weight:700;line-height:1.5;filter:drop-shadow(0 0 22px rgba(243,199,102,.45))">${x[0]}</div>
         <div class="sh a d1" style="font-size:28px;font-weight:700">${x[1]}</div><div class="muted a d2" style="font-size:16px">${x[2]}</div></div>
-      <div class="row" style="gap:10px;margin:16px 0 8px">${i > 0 ? `<a class="btn g press" style="flex:1" href="#/name/${i - 1}">‹ Назад</a>` : '<span style="flex:1"></span>'}${i < 98 ? `<a class="btn gold press" style="flex:1" href="#/name/${i + 1}">Далее ›</a>` : '<span style="flex:1"></span>'}</div></div>`;
+      <div class="row" style="gap:10px;margin:16px 0 8px">${i > 0 ? `<a class="btn g press" style="flex:1" data-rep href="#/name/${i - 1}">‹ Назад</a>` : '<span style="flex:1"></span>'}${i < 98 ? `<a class="btn gold press" style="flex:1" data-rep href="#/name/${i + 1}">Далее ›</a>` : '<span style="flex:1"></span>'}</div></div>`;
   };
   V.name.after = (i) => {
     document.body.classList.add('noNav'); i = +i; let x0 = null;
     const el = $('#nm'); el.addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
-    el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) go('#/name/' + Math.max(0, Math.min(98, i + (dx < 0 ? 1 : -1)))); x0 = null; });
+    el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) { const j = Math.max(0, Math.min(98, i + (dx < 0 ? 1 : -1))); if (j !== i) { navDir = dx < 0 ? 'fwd' : 'back'; location.replace('#/name/' + j); } } x0 = null; });
   };
 
   /* аят дня */
@@ -386,13 +449,13 @@
       const fav = store.get('favs', []).some(f => f.ref === ref);
       $('#av').innerHTML = `<div class="a" style="text-align:center;margin-bottom:12px"><div class="ar goldtxt" style="font-size:30px;font-weight:700">${esc(sn.name)}</div><div class="muted sh" style="font-size:13px">${esc(sn.englishName)} · аят ${a.numberInSurah}</div></div>
         <div class="gd a d1" style="padding:20px 16px;text-align:center"><div class="qr" style="font-size:${txt.length > 200 ? 24 : 30}px;line-height:2.05">${esc(txt)} <span class="am">﴿${AR_DIG(a.numberInSurah)}﴾</span></div>
-        <div style="width:60px;height:1px;background:rgba(243,199,102,.6);margin:12px auto"></div><div style="font-size:15px;line-height:1.6;color:rgba(255,255,255,.9)">${esc(r.text)}</div>
+        <div style="width:60px;height:1px;background:var(--hl);margin:12px auto"></div><div style="font-size:15px;line-height:1.6;color:var(--text2)">${esc(r.text)}</div>
         <div class="dim" style="font-size:12px;margin-top:10px">Перевод смыслов: Э. Кулиев</div></div>
         <div class="row" style="justify-content:center;gap:18px;margin-top:16px"><button class="cb sm press" data-a="play" aria-label="Слушать">${F(PLAY, 22)}</button><button class="cb sm press ${fav ? 'on' : ''}" data-a="fav" aria-label="В избранное">${I(IC.bm, 22, 2)}</button><button class="cb sm press" data-a="share" aria-label="Поделиться">${I(IC.share, 22, 2)}</button></div>
         <div class="row" style="gap:10px;margin-top:16px"><a class="btn g press" style="flex:1" href="#/surah/${sn.number}">Открыть суру</a><button class="btn gold press" style="flex:1" data-a="next">Другой аят</button></div>`;
       $('[data-a=play]').onclick = () => { audio.src = AYAH_AUDIO(a.number); P.mode = null; audio.play().catch(() => toast('Не удалось воспроизвести')); };
       $('[data-a=share]').onclick = () => shareAyah(txt, r.text, sn.englishName + ', ' + ref);
-      $('[data-a=next]').onclick = () => { ayahShift++; render(); };
+      $('[data-a=next]').onclick = () => { ayahShift++; navDir = 'fwd'; render(); };
       $('[data-a=fav]').onclick = e => { let f = store.get('favs', []); if (f.some(x => x.ref === ref)) { f = f.filter(x => x.ref !== ref); toast('Убрано из избранного'); } else { f.unshift({ ref, ar: txt, ru: r.text, name: sn.englishName }); toast('Добавлено в избранное'); } store.set('favs', f); e.currentTarget.classList.toggle('on'); };
     } catch (e) { $('#av').innerHTML = errBox(); }
   };
@@ -405,7 +468,7 @@
   V.qibla = () => {
     const b = bearing(S.city.lat, S.city.lng), d = dist(S.city.lat, S.city.lng);
     let ticks = ''; for (let a = 0; a < 360; a += 10) { const big = a % 90 === 0, r1 = 141, r2 = big ? 125 : 132, s = Math.sin(a * Math.PI / 180), c = Math.cos(a * Math.PI / 180); ticks += `<line x1="${145 + r1 * s}" y1="${145 - r1 * c}" x2="${145 + r2 * s}" y2="${145 - r2 * c}" stroke="rgba(255,255,255,${big ? .9 : .45})" stroke-width="${big ? 2 : 1.2}"/>`; }
-    const L = [[0, 'С'], [90, 'В'], [180, 'Ю'], [270, 'З']].map(([a, t]) => `<text x="${145 + 110 * Math.sin(a * Math.PI / 180)}" y="${145 - 110 * Math.cos(a * Math.PI / 180)}" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="700" fill="${t === 'С' ? '#F3C766' : '#fff'}" font-family="Manrope">${t}</text>`).join('');
+    const L = [[0, 'С'], [90, 'В'], [180, 'Ю'], [270, 'З']].map(([a, t]) => `<text x="${145 + 110 * Math.sin(a * Math.PI / 180)}" y="${145 - 110 * Math.cos(a * Math.PI / 180)}" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="700" fill="${t === 'С' ? 'var(--gold)' : '#fff'}" font-family="Manrope">${t}</text>`).join('');
     const kx = 145 + 82 * Math.sin(b * Math.PI / 180), ky = 145 - 82 * Math.cos(b * Math.PI / 180);
     return `${top('Кибла', '#/', `<a href="#/settings" class="pill g press" style="padding:7px 11px;font-size:12px">${esc(S.city.name)}</a>`)}
       <div class="a" style="text-align:center"><div class="ar goldtxt" style="font-size:26px;font-weight:700">القبلة</div></div>
@@ -428,7 +491,7 @@
 
   /* викторина */
   let QZ = null;
-  V.quiz = () => `${top('Викторина', '#/')}<div class="stack a">${AF.QUIZ.map(t => { const best = store.get('qb.' + t.id, null); return `<a href="#/qz/${t.id}" class="g li press"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);flex:none">${I(IC.quiz, 21, 1.6, '#F3C766')}</span><div class="grow"><div class="tt">${t.title}</div><div class="st">${t.qs.length} вопросов${best != null ? ' · лучший результат ' + best + '/' + t.qs.length : ''}</div></div>${I(IC.chev, 18, 1.8, 'rgba(255,255,255,.6)')}</a>`; }).join('')}</div>`;
+  V.quiz = () => `${top('Викторина', '#/')}<div class="stack a">${AF.QUIZ.map(t => { const best = store.get('qb.' + t.id, null); return `<a href="#/qz/${t.id}" class="g li press"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--chip);flex:none">${I(IC.quiz, 21, 1.6, 'var(--gold)')}</span><div class="grow"><div class="tt">${t.title}</div><div class="st">${t.qs.length} вопросов${best != null ? ' · лучший результат ' + best + '/' + t.qs.length : ''}</div></div>${I(IC.chev, 18, 1.8, 'var(--dim)')}</a>`; }).join('')}</div>`;
   V.qz = (id) => `<div id="qv"></div>`;
   V.qz.after = (id) => {
     const t = AF.QUIZ.find(x => x.id === id); if (!t) return go('#/quiz');
@@ -437,7 +500,8 @@
     const draw = () => {
       if (QZ.i >= QZ.qs.length) {
         const best = Math.max(store.get('qb.' + id, 0), QZ.score); store.set('qb.' + id, best);
-        $('#qv').innerHTML = `${top(t.title, '#/quiz')}<div class="gd a" style="padding:28px 18px;text-align:center"><div class="goldtxt" style="font-size:56px;font-weight:700">${QZ.score}/${QZ.qs.length}</div><div style="font-size:17px;font-weight:600;margin-top:6px">${QZ.score === QZ.qs.length ? 'МашаАллах, без ошибок!' : QZ.score >= QZ.qs.length / 2 ? 'Хороший результат!' : 'Попробуйте ещё раз'}</div><div class="muted" style="margin-top:6px">Лучший результат: ${best}/${QZ.qs.length}</div></div><div class="row" style="gap:10px;margin-top:14px"><a class="btn g press" style="flex:1" href="#/quiz">Темы</a><button class="btn gold press" style="flex:1" onclick="location.hash='#/qz/${id}?'+Date.now()">Ещё раз</button></div>`;
+        $('#qv').innerHTML = `${top(t.title, '#/quiz')}<div class="gd a" style="padding:28px 18px;text-align:center"><div class="goldtxt" style="font-size:56px;font-weight:700">${QZ.score}/${QZ.qs.length}</div><div style="font-size:17px;font-weight:600;margin-top:6px">${QZ.score === QZ.qs.length ? 'МашаАллах, без ошибок!' : QZ.score >= QZ.qs.length / 2 ? 'Хороший результат!' : 'Попробуйте ещё раз'}</div><div class="muted" style="margin-top:6px">Лучший результат: ${best}/${QZ.qs.length}</div></div><div class="row" style="gap:10px;margin-top:14px"><a class="btn g press" style="flex:1" href="#/quiz">Темы</a><button class="btn gold press" style="flex:1" data-again>Ещё раз</button></div>`;
+        $('[data-again]').onclick = () => { navDir = 'fwd'; render(); };
         return;
       }
       const q = QZ.qs[QZ.i];
@@ -457,27 +521,44 @@
 
   /* ещё, настройки, обои, избранное */
   V.more = () => `${top('Ещё', '#/')}<div class="stack a" style="gap:8px">${[
-    ['#/favorites', IC.bm, 'Избранное', 'Сохранённые аяты'], ['#/walls', IC.img, 'Обои', 'Фон главного экрана'], ['#/settings', IC.pin, 'Город и намазы', 'Местоположение, способ расчёта'],
+    ['#/favorites', IC.bm, 'Избранное', 'Сохранённые аяты'], ['#/look', IC.img, 'Оформление', 'Тема, мусхаф, обои, дата по хиджре'], ['#/settings', IC.pin, 'Город и намазы', 'Местоположение, способ расчёта'],
     ['#/qibla', IC.compass, 'Кибла', 'Направление на Каабу'], ['#/quiz', IC.quiz, 'Викторина', 'Проверьте знания'], ['#/about', IC.info, 'О приложении', 'Источники и переводы']
-  ].map(([h, ic, t, s]) => `<a href="${h}" class="g li press"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);flex:none">${I(ic, 21, 1.6, '#F3C766')}</span><div class="grow"><div class="tt">${t}</div><div class="st">${s}</div></div>${I(IC.chev, 18, 1.8, 'rgba(255,255,255,.6)')}</a>`).join('')}</div>`;
+  ].map(([h, ic, t, s]) => `<a href="${h}" class="g li press"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--chip);flex:none">${I(ic, 21, 1.6, 'var(--gold)')}</span><div class="grow"><div class="tt">${t}</div><div class="st">${s}</div></div>${I(IC.chev, 18, 1.8, 'var(--dim)')}</a>`).join('')}</div>`;
 
-  V.favorites = () => { const f = store.get('favs', []); return `${top('Избранное', '#/more')}${f.length ? `<div class="stack">${f.map(x => `<div class="gd ayah"><div class="row" style="justify-content:space-between"><a class="num press" href="#/surah/${x.ref.split(':')[0]}">${esc(x.name)} · ${x.ref}</a><button class="press" data-del="${x.ref}" aria-label="Удалить">${I('<path d="M6 6l12 12M18 6L6 18"/>', 18, 1.8, 'rgba(255,255,255,.6)')}</button></div><div class="at qr" style="font-size:24px">${esc(x.ar)}</div><div class="tr">${esc(x.ru)}</div></div>`).join('')}</div>` : `<div class="gd" style="padding:24px;text-align:center"><div style="font-weight:600">Пока пусто</div><div class="muted" style="font-size:13.5px;margin-top:6px">Нажмите на закладку у аята, чтобы сохранить его сюда.</div></div>`}`; };
-  V.favorites.after = () => $$('[data-del]').forEach(b => b.onclick = () => { store.set('favs', store.get('favs', []).filter(x => x.ref !== b.dataset.del)); render(); });
+  V.favorites = () => { const f = store.get('favs', []); return `${top('Избранное', '#/more')}${f.length ? `<div class="stack">${f.map(x => `<div class="gd ayah"><div class="row" style="justify-content:space-between"><a class="num press" href="#/surah/${x.ref.split(':')[0]}">${esc(x.name)} · ${x.ref}</a><button class="press" data-del="${x.ref}" aria-label="Удалить">${I('<path d="M6 6l12 12M18 6L6 18"/>', 18, 1.8, 'var(--dim)')}</button></div><div class="at qr" style="font-size:24px">${esc(x.ar)}</div><div class="tr">${esc(x.ru)}</div></div>`).join('')}</div>` : `<div class="gd" style="padding:24px;text-align:center"><div style="font-weight:600">Пока пусто</div><div class="muted" style="font-size:13.5px;margin-top:6px">Нажмите на закладку у аята, чтобы сохранить его сюда.</div></div>`}`; };
+  V.favorites.after = () => $$('[data-del]').forEach(b => b.onclick = () => { store.set('favs', store.get('favs', []).filter(x => x.ref !== b.dataset.del)); render(true); });
 
+  V.look = () => {
+    const sw = (on) => `<span class="sw ${on ? 'on' : ''}"></span>`;
+    const thBtn = (attr, cur, [id, nm, bg, ac], extra = '') => `<button class="th press ${cur === id ? 'on' : ''}" ${attr}="${id}" style="background:${bg};color:${id === 'white' ? '#2B2218' : '#fff'}"><i style="top:14%;background:${id === 'white' ? '#fff' : 'rgba(255,255,255,.12)'}"></i><i style="top:34%;background:${id === 'white' ? '#fff' : 'rgba(255,255,255,.12)'}"></i><i style="top:56%;left:30%;right:30%;height:10%;border-radius:50%;background:${ac}"></i><span style="position:relative">${nm}</span></button>`;
+    return `${top('Оформление', '#/more')}
+    <div class="gd" style="padding:16px"><div style="font-weight:600">Тема приложения</div><div class="muted" style="font-size:12.5px;margin:4px 0 12px">Для всех разделов, кроме главного экрана</div><div class="thg">${THEMES.map(t => thBtn('data-th', S.theme, t)).join('')}</div></div>
+    <div class="gd" style="padding:16px;margin-top:12px"><div style="font-weight:600">Тема мусхафа</div><div class="muted" style="font-size:12.5px;margin:4px 0 12px">Можно читать Коран в другом цвете, чем остальное приложение</div>
+      <div class="chips"><button class="chip g press ${S.mtheme === 'same' ? 'on' : ''}" data-mt="same">Как в приложении</button>${THEMES.map(([id, nm]) => `<button class="chip g press ${S.mtheme === id ? 'on' : ''}" data-mt="${id}">${nm}</button>`).join('')}</div></div>
+    <button class="gd row press" data-hij style="width:100%;padding:16px;margin-top:12px;text-align:left"><div class="grow"><div style="font-weight:600">Дата по хиджре</div><div class="muted" style="font-size:12.5px;margin-top:2px">Показывать на главном экране</div></div>${sw(S.hijri)}</button>
+    <div class="sec sh">Обои главного экрана</div>
+    <div class="wgrid">${AF.WALLS.map(w => `<button class="wall press ${S.wall === w.id ? 'on' : ''}" data-w="${w.id}" style="background-image:url(img/walls/${w.id}.jpg);background-position:${w.pos}" aria-label="${w.name}">${S.wall === w.id ? `<span class="ok">${I('<path d="M5 12l5 5 9-10"/>', 14, 3, '#2a1606')}</span>` : ''}</button>`).join('')}</div>`;
+  };
+  V.look.after = () => {
+    $$('[data-th]').forEach(b => b.onclick = () => { S.theme = b.dataset.th; saveS(); render(true); });
+    $$('[data-mt]').forEach(b => b.onclick = () => { S.mtheme = b.dataset.mt; saveS(); render(true); toast('Тема мусхафа сохранена'); });
+    $('[data-hij]').onclick = () => { S.hijri = !S.hijri; saveS(); render(true); };
+    $$('[data-w]').forEach(b => b.onclick = () => { S.wall = b.dataset.w; saveS(); applyWall(); render(true); });
+  };
   V.walls = () => `${top('Обои', '#/more')}<div class="wgrid a">${AF.WALLS.map(w => `<button class="wall press ${S.wall === w.id ? 'on' : ''}" data-w="${w.id}" style="background-image:url(img/walls/${w.id}.jpg);background-position:${w.pos}" aria-label="${w.name}">${S.wall === w.id ? `<span class="ok">${I('<path d="M5 12l5 5 9-10"/>', 14, 3, '#2a1606')}</span>` : ''}</button>`).join('')}</div><div class="muted sh" style="font-size:12.5px;margin-top:12px;text-align:center">Фон меняется сразу на всех экранах</div>`;
   V.walls.after = () => $$('[data-w]').forEach(b => b.onclick = () => { S.wall = b.dataset.w; saveS(); applyWall(); render(); });
 
   V.settings = () => `${top('Город и намазы', '#/more')}
     <div class="gd" style="padding:16px"><div style="font-weight:600;margin-bottom:10px">Местоположение</div><button class="btn gold press" style="width:100%" id="geo">${I(IC.pin, 18, 2, '#2a1606')}Определить автоматически</button>
       <div class="muted" style="font-size:12.5px;margin:12px 0 8px">или выберите город:</div><div class="chips">${AF.CITIES.map((c, i) => `<button class="chip g press ${S.city.name === c.name ? 'on' : ''}" data-c="${i}">${c.name}</button>`).join('')}</div>
-      <div class="muted" style="font-size:12.5px;margin-top:10px">Сейчас: <b style="color:#fff">${esc(S.city.name)}</b> (${S.city.lat.toFixed(3)}, ${S.city.lng.toFixed(3)})</div></div>
+      <div class="muted" style="font-size:12.5px;margin-top:10px">Сейчас: <b>${esc(S.city.name)}</b> (${S.city.lat.toFixed(3)}, ${S.city.lng.toFixed(3)})</div></div>
     <div class="gd" style="padding:16px;margin-top:12px"><div style="font-weight:600;margin-bottom:10px">Способ расчёта</div><select id="meth">${AF.METHODS.map(([k, n]) => `<option value="${k}" ${S.method === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <div style="font-weight:600;margin:14px 0 10px">Время Асра</div><div class="g seg2"><button data-m="Shafi" class="${S.madhab !== 'Hanafi' ? 'on' : ''}">Шафиитский и др.</button><button data-m="Hanafi" class="${S.madhab === 'Hanafi' ? 'on' : ''}">Ханафитский</button></div></div>
-    <div class="gd" style="padding:16px;margin-top:12px"><div style="font-weight:600;margin-bottom:8px">Сегодня</div>${(() => { const t = times(); return PR.map(([k, n]) => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)"><span>${n}</span><b style="font-variant-numeric:tabular-nums">${hm(t[k])}</b></div>`).join(''); })()}</div>`;
+    <div class="gd" style="padding:16px;margin-top:12px"><div style="font-weight:600;margin-bottom:8px">Сегодня</div>${(() => { const t = times(); return PR.map(([k, n]) => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${n}</span><b style="font-variant-numeric:tabular-nums">${hm(t[k])}</b></div>`).join(''); })()}</div>`;
   V.settings.after = () => {
-    $$('[data-c]').forEach(b => b.onclick = () => { const c = AF.CITIES[+b.dataset.c]; S.city = { name: c.name, lat: c.lat, lng: c.lng }; S.method = c.method; saveS(); render(); toast('Город: ' + c.name); });
-    $('#meth').onchange = e => { S.method = e.target.value; saveS(); render(); };
-    $$('[data-m]').forEach(b => b.onclick = () => { S.madhab = b.dataset.m; saveS(); render(); });
+    $$('[data-c]').forEach(b => b.onclick = () => { const c = AF.CITIES[+b.dataset.c]; S.city = { name: c.name, lat: c.lat, lng: c.lng }; S.method = c.method; saveS(); render(true); toast('Город: ' + c.name); });
+    $('#meth').onchange = e => { S.method = e.target.value; saveS(); render(true); };
+    $$('[data-m]').forEach(b => b.onclick = () => { S.madhab = b.dataset.m; saveS(); render(true); });
     $('#geo').onclick = () => {
       if (!navigator.geolocation) return toast('Геолокация недоступна');
       $('#geo').textContent = 'Определяю…';
@@ -487,10 +568,10 @@
   };
 
   V.about = () => `${top('О приложении', '#/more')}<div class="gd" style="padding:18px;line-height:1.6;font-size:14px">
-    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.0</div></div>
+    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.1</div></div>
     <b>Текст Корана:</b> «Усмани», через открытый сервис alquran.cloud (Tanzil).<br>
     <b>Перевод смыслов:</b> Эльмир Кулиев.<br>
-    <b>Аудио:</b> mp3quran.net и islamic.network.<br>
+    <b>Аудио:</b> mp3quran.net и islamic.network; азкары: makkahlive.net (Internet Archive).<br>
     <b>Время намазов:</b> рассчитывается на телефоне по выбранному способу (библиотека Adhan).<br>
     <b>Азкары и дуа:</b> по сборнику «Крепость мусульманина»; источник указан у каждого поминания.<br>
     <span class="muted">Если заметите ошибку в тексте или переводе, сообщите — исправим.</span></div>`;
@@ -502,20 +583,38 @@
     $('#nav').innerHTML = `<span class="hl" style="left:calc(${(Math.max(0, k) + .5) * 20}% - 35px);${k < 0 ? 'opacity:0' : ''}"></span>` + NAVS.map(([href, t, ic], i) => `<a href="${href}" class="${i === k ? 'on' : ''}">${I(ic, 24, 1.6)}<span>${t}</span></a>`).join('');
   }
   function go(h) { location.hash = h; }
-  function render() {
+  /* история переходов: направление анимации и кнопка «назад» */
+  const hist = []; let navDir = null;
+  const ROOTS = ['#/', '#/quran', '#/ayah', '#/azkar', '#/more'];
+  function render(soft) {
     clearInterval(ticker);
     if (orientH) { window.removeEventListener('deviceorientationabsolute', orientH, true); window.removeEventListener('deviceorientation', orientH, true); orientH = null; }
     const h = location.hash.split('?')[0] || '#/'; const parts = h.replace(/^#\/?/, '').split('/'); const name = parts[0] || 'home'; const args = parts.slice(1);
+    let dir = 'tab';
+    if (soft !== true) {
+      const prev = hist[hist.length - 1];
+      if (navDir) { dir = navDir; if (prev !== h) { if (hist.length) hist[hist.length - 1] = h; else hist.push(h); } }
+      else if (hist.length >= 2 && hist[hist.length - 2] === h) { hist.pop(); dir = 'back'; }
+      else if (prev !== h) { hist.push(h); if (hist.length > 60) hist.shift(); dir = ROOTS.includes(h) && (!prev || ROOTS.includes(prev)) ? 'tab' : 'fwd'; }
+      navDir = null;
+    }
     const fn = V[name] || V.home;
-    document.body.className = name === 'home' || !V[name] ? 'home' : name === 'player' ? 'player' : 'inner';
-    const app = $('#app'); app.innerHTML = `<div class="view">${fn(...args)}</div>`;
-    drawNav(h); window.scrollTo(0, 0);
+    const home = name === 'home' || !V[name];
+    document.body.className = home ? 'home' : name === 'player' ? 'player' : 'inner';
+    if (!home && S.theme !== 'glass') document.body.dataset.th = S.theme; else delete document.body.dataset.th;
+    $('#dockHost').innerHTML = '';
+    const app = $('#app'); app.innerHTML = `<div class="view ${soft === true ? '' : dir}">${fn(...args)}</div>`;
+    drawNav(h); if (soft !== true) window.scrollTo(0, 0);
     if (fn.after) fn.after(...args);
     updPlayers();
   }
   document.addEventListener('click', e => {
+    const bk = e.target.closest('[data-back]');
+    if (bk) { e.preventDefault(); if (hist.length >= 2) history.back(); else { navDir = 'back'; location.replace(bk.getAttribute('href')); } return; }
+    const rp = e.target.closest('a[data-rep]');
+    if (rp) { e.preventDefault(); const to = rp.getAttribute('href'); const cur = location.hash; const num = s => +(s.split('/').pop()) || 0; navDir = num(to) < num(cur) ? 'back' : 'fwd'; location.replace(to); return; }
     const b = e.target.closest('[data-act]'); if (!b) return;
-    const a = b.dataset.act; e.preventDefault();
+    const a = b.dataset.act; if (a === 'ayplay') return; e.preventDefault();
     if (a === 'toggle') toggle(); else if (a === 'prev') step(-1); else if (a === 'next') step(1);
     else if (a === 'rew') audio.currentTime = Math.max(0, audio.currentTime - 10); else if (a === 'fwd') audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10);
     else if (a === 'repeat') { P.repeat = !P.repeat; b.classList.toggle('on', P.repeat); toast(P.repeat ? 'Повтор суры включён' : 'Повтор выключен'); }
@@ -524,5 +623,6 @@
   window.addEventListener('hashchange', render);
   applyWall(); render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && (location.hash === '' || location.hash === '#/')) render(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && (location.hash === '' || location.hash === '#/')) render(true); });
+  let rsT; window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if ($('#mp')) fitMushaf(); }, 200); });
 })();

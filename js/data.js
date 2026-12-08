@@ -4,18 +4,18 @@ window.AF = window.AF || {};
 AF.SURA_RU = ['Открывающая Коран','Корова','Семейство Имрана','Женщины','Трапеза','Скот','Преграды','Трофеи','Покаяние','Юнус','Худ','Юсуф','Гром','Ибрахим','Аль-Хиджр','Пчёлы','Перенёс ночью','Пещера','Марьям','Та Ха','Пророки','Хадж','Верующие','Свет','Различение','Поэты','Муравьи','Рассказ','Паук','Румы','Лукман','Поклон','Союзники','Саба','Творец','Йа Син','Выстроившиеся в ряды','Сад','Толпы','Прощающий','Разъяснены','Совет','Украшения','Дым','Коленопреклонённые','Барханы','Мухаммад','Победа','Комнаты','Каф','Рассеивающие','Гора','Звезда','Месяц','Милостивый','Падающее','Железо','Препирательство','Сбор','Испытуемая','Ряды','Собрание','Лицемеры','Взаимный обман','Развод','Запрещение','Власть','Письменная трость','Неизбежное','Ступени','Нух','Джинны','Закутавшийся','Завернувшийся','Воскресение','Человек','Посылаемые','Весть','Вырывающие','Нахмурился','Скручивание','Раскалывание','Обвешивающие','Разверзнется','Созвездия','Ночной путник','Всевышний','Покрывающее','Заря','Город','Солнце','Ночь','Утро','Раскрытие','Смоковница','Сгусток','Предопределение','Ясное знамение','Землетрясение','Мчащиеся','Великое бедствие','Страсть к приумножению','Предвечернее время','Хулитель','Слон','Курайшиты','Мелочь','Изобилие','Неверующие','Помощь','Пальмовые волокна','Очищение веры','Рассвет','Люди'];
 
 AF.RECITERS = [
-  {id:'afs', ru:'Мишари аль-Афаси', ar:'مشاري العفاسي', l:'م', server:'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/'},
-  {id:'sds', ru:'Абдуррахман ас-Судайс', ar:'عبد الرحمن السديس', l:'ع', server:'https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/'},
-  {id:'gmd', ru:'Саад аль-Гамиди', ar:'سعد الغامدي', l:'س', server:'https://cdn.mp3quran.net/audio/saad-ghamdi/r1/'},
-  {id:'mhr', ru:'Махер аль-Муайкли', ar:'ماهر المعيقلي', l:'م', server:'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/'},
-  {id:'dsr', ru:'Ясир ад-Даусари', ar:'ياسر الدوسري', l:'ي', server:'https://cdn.mp3quran.net/audio/yasser-dosari/r1/'},
-  {id:'shr', ru:'Сауд аш-Шурейм', ar:'سعود الشريم', l:'س', server:'https://cdn.mp3quran.net/audio/saud-shuraim/r1/'},
-  {id:'lhd', ru:'Мухаммад аль-Люхайдан', ar:'محمد اللحيدان', l:'م', server:'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/'},
-  {id:'bst', ru:'Абдуль-Басит', ar:'عبد الباسط عبد الصمد', l:'ع', server:'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/'},
-  {id:'qtm', ru:'Насыр аль-Катами', ar:'ناصر القطامي', l:'ن', server:'https://cdn.mp3quran.net/audio/nasser-qatami/r1/'},
-  {id:'ajm', ru:'Ахмад аль-Аджми', ar:'أحمد العجمي', l:'أ', server:'https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/'},
-  {id:'hsr', ru:'Махмуд аль-Хусари', ar:'محمود خليل الحصري', l:'م', server:'https://cdn.mp3quran.net/audio/mahmoud-husary/r2/'},
-  {id:'mns', ru:'Мухаммад аль-Миншави', ar:'محمد صديق المنشاوي', l:'م', server:'https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/'}
+  {id:'afs', ru:'Мишари аль-Афаси', ar:'مشاري العفاسي', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/'},
+  {id:'sds', ru:'Абдуррахман ас-Судайс', ar:'عبد الرحمن السديس', l:'ع', photo:1, server:'https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/'},
+  {id:'gmd', ru:'Саад аль-Гамиди', ar:'سعد الغامدي', l:'س', photo:1, server:'https://cdn.mp3quran.net/audio/saad-ghamdi/r1/'},
+  {id:'mhr', ru:'Махер аль-Муайкли', ar:'ماهر المعيقلي', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/'},
+  {id:'dsr', ru:'Ясир ад-Даусари', ar:'ياسر الدوسري', l:'ي', photo:1, server:'https://cdn.mp3quran.net/audio/yasser-dosari/r1/'},
+  {id:'shr', ru:'Сауд аш-Шурейм', ar:'سعود الشريم', l:'س', photo:1, server:'https://cdn.mp3quran.net/audio/saud-shuraim/r1/'},
+  {id:'lhd', ru:'Мухаммад аль-Люхайдан', ar:'محمد اللحيدان', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/'},
+  {id:'bst', ru:'Абдуль-Басит', ar:'عبد الباسط عبد الصمد', l:'ع', photo:1, server:'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/'},
+  {id:'qtm', ru:'Насыр аль-Катами', ar:'ناصر القطامي', l:'ن', photo:1, server:'https://cdn.mp3quran.net/audio/nasser-qatami/r1/'},
+  {id:'ajm', ru:'Ахмад аль-Аджми', ar:'أحمد العجمي', l:'أ', photo:1, server:'https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/'},
+  {id:'hsr', ru:'Махмуд аль-Хусари', ar:'محمود خليل الحصري', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/mahmoud-husary/r2/'},
+  {id:'mns', ru:'Мухаммад аль-Миншави', ar:'محمد صديق المنشاوي', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/'}
 ];
 
 AF.WALLS = [

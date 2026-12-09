@@ -460,7 +460,7 @@
     for (;;) { const k = d.toISOString().slice(0, 10); const p = (store.get('az.' + k, {}).morning) || {}; const done = AF.AZKAR[0].items.every((it, i) => (p[i] || 0) >= it.n); if (!done) { if (s === 0 && k === today()) { d.setDate(d.getDate() - 1); continue; } break; } s++; d.setDate(d.getDate() - 1); }
     return s;
   }
-  const ringSvg = (p, size, sw, col) => { const r = (size - sw) / 2, c = 2 * Math.PI * r; return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="position:absolute;inset:0" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="${sw}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`; };
+  const ringSvg = (p, size, sw, col) => { const r = (size - sw) / 2, c = 2 * Math.PI * r; return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="position:absolute;inset:0" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="${sw}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`; };
   V.azkar = () => {
     const sm = (id) => { const c = AF.AZKAR.find(x => x.id === id), p = azProg(id); const d = c.items.filter((it, i) => (p[i] || 0) >= it.n).length; return [d, c.items.length]; };
     const [md, mt] = sm('morning'), [ed, et] = sm('evening'); const st = streak();
@@ -616,8 +616,8 @@
   const dirName = b => ['север', 'северо-восток', 'восток', 'юго-восток', 'юг', 'юго-запад', 'запад', 'северо-запад'][Math.round(b / 45) % 8];
   V.qibla = () => {
     const b = bearing(S.city.lat, S.city.lng), d = dist(S.city.lat, S.city.lng);
-    let ticks = ''; for (let a = 0; a < 360; a += 10) { const big = a % 90 === 0, r1 = 141, r2 = big ? 125 : 132, s = Math.sin(a * Math.PI / 180), c = Math.cos(a * Math.PI / 180); ticks += `<line x1="${145 + r1 * s}" y1="${145 - r1 * c}" x2="${145 + r2 * s}" y2="${145 - r2 * c}" stroke="rgba(255,255,255,${big ? .9 : .45})" stroke-width="${big ? 2 : 1.2}"/>`; }
-    const L = [[0, 'С'], [90, 'В'], [180, 'Ю'], [270, 'З']].map(([a, t]) => `<text x="${145 + 110 * Math.sin(a * Math.PI / 180)}" y="${145 - 110 * Math.cos(a * Math.PI / 180)}" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="700" fill="${t === 'С' ? 'var(--gold)' : '#fff'}" font-family="Manrope">${t}</text>`).join('');
+    let ticks = ''; for (let a = 0; a < 360; a += 10) { const big = a % 90 === 0, r1 = 141, r2 = big ? 125 : 132, s = Math.sin(a * Math.PI / 180), c = Math.cos(a * Math.PI / 180); ticks += `<line x1="${145 + r1 * s}" y1="${145 - r1 * c}" x2="${145 + r2 * s}" y2="${145 - r2 * c}" stroke="currentColor" stroke-opacity="${big ? .9 : .45}" stroke-width="${big ? 2 : 1.2}"/>`; }
+    const L = [[0, 'С'], [90, 'В'], [180, 'Ю'], [270, 'З']].map(([a, t]) => `<text x="${145 + 110 * Math.sin(a * Math.PI / 180)}" y="${145 - 110 * Math.cos(a * Math.PI / 180)}" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="700" fill="${t === 'С' ? 'var(--gold)' : 'var(--text)'}" font-family="Manrope">${t}</text>`).join('');
     const kx = 145 + 82 * Math.sin(b * Math.PI / 180), ky = 145 - 82 * Math.cos(b * Math.PI / 180);
     return `${top('Кибла', '#/', `<a href="#/settings" class="pill g press" style="padding:7px 11px;font-size:12px">${esc(S.city.name)}</a>`)}
       <div class="a" style="text-align:center"><div class="ar goldtxt" style="font-size:26px;font-weight:700">القبلة</div></div>

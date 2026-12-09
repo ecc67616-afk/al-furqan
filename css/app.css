@@ -332,3 +332,6 @@ body[data-th=red] .sheet{background:#160609}body[data-th=graphite] .sheet{backgr
 .toast{bottom:calc(var(--safe-b) + 150px);max-width:calc(100% - 48px);text-align:center}
 .azv.notr .aztr,.azv.noru .azru{display:none}
 .cb.on{background:var(--acc);color:var(--btnTxt,#2a1606)}
+/* светлые обои: карточки темнее, текст читается */
+html.lw body.home:not([data-th]) .g{background:rgba(22,15,10,.5)}
+html.lw body.home:not([data-th]) #dim{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.18) 22%,rgba(0,0,0,.28) 42%,rgba(20,10,4,.5) 72%,rgba(12,6,3,.7) 100%)}

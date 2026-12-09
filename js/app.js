@@ -73,6 +73,7 @@
     const bg = $('#bg'), b2 = $('#bg2'), bb = $('#bgb'), x = w.pos.split(' ')[0], url = `url(img/walls/${w.id}.jpg)`;
     bg.style.backgroundImage = b2.style.backgroundImage = bb.style.backgroundImage = url; bg.style.backgroundPosition = w.pos; bb.style.backgroundPosition = w.pos;
     document.documentElement.style.setProperty('--wx', x);
+    document.documentElement.classList.toggle('lw', !!w.light);
     if (w.H) { document.documentElement.style.setProperty('--wH', w.H + 'vh'); document.documentElement.style.setProperty('--wT', w.top + 'vh'); bg.classList.add('fit'); b2.classList.add('fit'); }
     else { bg.classList.remove('fit'); b2.classList.remove('fit'); }
   }
@@ -714,7 +715,7 @@
   };
 
   V.about = () => `${top('О приложении', '#/more')}<div class="gd" style="padding:18px;line-height:1.6;font-size:14px">
-    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.4</div></div>
+    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.5</div></div>
     <b>Текст Корана:</b> «Усмани», через открытый сервис alquran.cloud (Tanzil).<br>
     <b>Перевод смыслов:</b> Эльмир Кулиев.<br>
     <b>Аудио:</b> суры — mp3quran.net, аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>

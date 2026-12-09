@@ -33,7 +33,7 @@ async def main():
         pg.on('pageerror', lambda e: bad('JS: ' + str(e)))
         pg.on('console', lambda m: m.type == 'error' and 'net::' not in m.text and bad('console: ' + m.text))
         await pg.goto(URL); await pg.wait_for_timeout(1500)
-        for h in ['#/', '#/quran', '#/listen', '#/reciter/lhd', '#/player', '#/ayah', '#/azkar', '#/az/morning/0', '#/names', '#/name/0',
+        for h in ['#/', '#/quran', '#/listen', '#/reciter/lhd', '#/player', '#/tajweed', '#/lesson/0', '#/find', '#/check/1/1', '#/ayah', '#/azkar', '#/az/morning/0', '#/names', '#/name/0',
                   '#/quiz', '#/qibla', '#/more', '#/look', '#/settings', '#/favorites', '#/about', '#/surah/1', '#/surah/114']:
             await pg.evaluate(f"location.hash='{h}'"); await pg.wait_for_timeout(1400)
             if not (await pg.evaluate("document.getElementById('app').innerText.trim().length")) and h != '#/surah/114': bad(f'пустой экран {h}')
@@ -41,7 +41,7 @@ async def main():
         for th in ['white', 'red', 'graphite', 'glass']:
             await pg.evaluate("location.hash='#/look'"); await pg.wait_for_timeout(700)
             await pg.tap(f'button[data-th={th}]'); await pg.wait_for_timeout(400)
-            for h in ['#/', '#/quran', '#/listen', '#/player', '#/azkar', '#/az/evening/0', '#/name/5', '#/quiz', '#/qibla', '#/settings', '#/about', '#/surah/36', '#/check/36/1']:
+            for h in ['#/', '#/quran', '#/listen', '#/player', '#/azkar', '#/az/evening/0', '#/name/5', '#/quiz', '#/qibla', '#/settings', '#/about', '#/surah/36', '#/check/36/1', '#/tajweed', '#/lesson/3', '#/find']:
                 await pg.evaluate(f"location.hash='{h}'"); await pg.wait_for_timeout(500)
                 if not (await pg.evaluate("document.getElementById('app').innerText.trim().length")) and not h.startswith('#/surah'): bad(f'пустой экран {h} в теме {th}')
         # каждый чтец: аудио реально начинает загружаться в браузере
@@ -82,16 +82,37 @@ async def main():
                 if n: bad(f'скорость: {n} картинок не из кэша на {h}')
             await c.set_offline(False)
         else: bad('скорость: service worker не подключился')
-        # «Проверь себя»: имитация распознавания речи — верное чтение, замена и пропуск слова
-        c3 = await b.new_context(viewport={'width': 393, 'height': 800})
-        await c3.add_init_script("""window.__say='';class FR{start(){const me=this;setTimeout(()=>{const r=[[{transcript:window.__say}]];me.onresult&&me.onresult({results:r});setTimeout(()=>me.onend&&me.onend(),100)},50)}stop(){}abort(){}};window.webkitSpeechRecognition=FR;window.SpeechRecognition=FR;""")
-        p3 = await c3.new_page(); p3.on('pageerror', lambda e: bad('JS (проверь себя): ' + str(e)))
-        for say, want in [('الحمد لله رب العالمين', 'Без ошибок'), ('الحمد لله رب الناس', 'прозвучало'), ('الحمد رب العالمين', 'Пропущено')]:
-            await p3.goto(URL + '#/check/1/2'); await p3.wait_for_timeout(2500)
-            await p3.evaluate("t=>window.__say=t", say); await p3.click('#ckm'); await p3.wait_for_timeout(700)
-            if await p3.evaluate("document.querySelector('#ckm').classList.contains('on')"): await p3.click('#ckm'); await p3.wait_for_timeout(500)
-            if want not in await p3.inner_text('#ckr'): bad(f'проверь себя: на «{say}» нет итога «{want}»')
-        await c3.close()
+        # «Проверь себя»: модель на телефоне слушает запись правильного чтения (аль-Мульк 1) через поддельный микрофон
+        import os as _os
+        FX = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'fixtures')
+        for wav, route, want, sel in [('mic_67_1.wav', '#/check/67/1', 'Ошибок не найдено', '#ckr'), ('mic_255.wav', '#/find', '2:255', '#fdr')]:
+            b2 = await p.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', f'--use-file-for-fake-audio-capture={_os.path.join(FX, wav)}'])
+            c4 = await b2.new_context(viewport={'width': 393, 'height': 800}, permissions=['microphone']); p4 = await c4.new_page()
+            p4.on('pageerror', lambda e: bad('JS (проверка чтения): ' + str(e)))
+            await p4.goto(URL + route); await p4.wait_for_timeout(2500)
+            btn = '#ckm' if 'check' in route else '#fdm'
+            await p4.click(btn); await p4.wait_for_timeout(300); await p4.click(btn)
+            got = ''
+            for _ in range(120):
+                await p4.wait_for_timeout(500); got = await p4.inner_text(sel)
+                if got.strip(): break
+            if want not in got: bad(f'проверка чтения: на {route} нет «{want}» (получено: {got[:120]!r})')
+            await b2.close()
+        # повтор аята: кнопка переключает 1× → 3×
+        await pg.evaluate("localStorage.setItem('af.readMode','\"cards\"')"); await pg.goto(URL + '#/surah/112'); await pg.reload(); await pg.wait_for_timeout(2500)
+        if not await pg.locator('[data-rpt]').count(): bad('повтор аята: нет кнопки')
+        else:
+            await pg.click('[data-rpt]'); await pg.wait_for_timeout(300)
+            if 'только суры' not in await pg.inner_text('#toast'): bad('повтор аята: нет подсказки для чтеца без отдельных аятов')
+            await pg.evaluate("localStorage.setItem('af.settings', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('af.settings')||'{}'),{reciter:'afs'})))"); await pg.reload(); await pg.wait_for_timeout(2500)
+            await pg.click('[data-rpt]'); await pg.wait_for_timeout(300)
+            if '3' not in await pg.inner_text('[data-rpt]'): bad('повтор аята: кнопка не переключается')
+            await pg.click('[data-rpt]'); await pg.click('[data-rpt]'); await pg.click('[data-rpt]'); await pg.click('[data-rpt]')
+        # уроки таджвида: список, урок, тест
+        await pg.goto(URL + '#/tajweed'); await pg.wait_for_timeout(2000)
+        if await pg.locator('#tjl a').count() < 14: bad('уроки таджвида: список не загрузился')
+        await pg.goto(URL + '#/lesson/0'); await pg.wait_for_timeout(3000)
+        if not await pg.locator('#tjq [data-o]').count() or not await pg.locator('mark.tjw').count(): bad('уроки таджвида: урок или тест не отрисовались')
         # устойчивость: вредные и кривые адреса не ломают приложение
         for h in ['#/surah/999', '#/surah/abc', '#/__proto__', '#/reciter/%22%3E%3Csvg%20onload=alert(1)%3E', '#/name/9999', '#/az/nope/0']:
             await pg.evaluate("h=>location.hash=h", h); await pg.wait_for_timeout(700)

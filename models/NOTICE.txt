@@ -1,0 +1,4 @@
+tajweed-v2-int8.onnx — HisnLabs Tajweed v2 (https://huggingface.co/HisnLabs/tajweed-v2)
+Copyright HisnLabs (HISNLABS CYBER AI - FZCO, UAE). Licensed under the Apache License, Version 2.0 (LICENSE-Apache-2.0.txt).
+The file is distributed unmodified. Based on tarteel-ai/whisper-base-ar-quran (Apache-2.0), distilled from obadx/muaalem-model-v3_2 (MIT).
+The rule engine in js/tajweed.js is a JavaScript adaptation of imam.py from the same repository (Apache-2.0), Hafs only, messages translated to Russian.

@@ -186,10 +186,13 @@
   }
   const curRec = () => P.reciter || recById(S.reciter);
   const wholeTold = {};
+  const REPS = [1, 3, 5, 10, 0];
+  const rptLbl = () => { const r = S.rep == null ? 1 : S.rep; return r === 0 ? '∞' : r + '×'; };
+  const rptBtn = sz => `<button class="rpt press${(S.rep == null ? 1 : S.rep) !== 1 ? ' on' : ''}" data-rpt aria-label="Повтор аята" style="width:${sz}px;height:${sz}px">${I('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>', 15, 2)}<b>${rptLbl()}</b></button>`;
   function playAyahs(n, ayahs, idx) {
     const r = recById(S.reciter);
     if (!r.ea) { if (!(P.mode === 'surah' && P.surah === n && P.reciter && P.reciter.id === r.id)) { playSurah(n, r.id); if (!wholeTold[r.id]) { wholeTold[r.id] = 1; toast(r.ru + ' читает суру целиком: включил её с начала'); } } else if (audio.paused) audio.play(); return; }
-    Object.assign(P, { mode: 'ayah', reciter: r, surah: n, ayahs, ayahIdx: idx });
+    Object.assign(P, { mode: 'ayah', reciter: r, surah: n, ayahs, ayahIdx: idx, played: 1 });
     audio.src = AYAH_AUDIO(r, n, ayahs[idx].n); audio.playbackRate = P.rate; safePlay();
     mediaMeta(); updPlayers(); hlAyah();
   }
@@ -226,7 +229,7 @@
     let n = (P.surah || S.lastSurah || 1) + d; while (n >= 1 && n <= 114 && !hasSurah(curRec(), n)) n += d; if (n >= 1 && n <= 114) playSurah(n);
   }
   audio.addEventListener('ended', () => {
-    if (P.mode === 'ayah' && P.ayahs) { if (P.ayahIdx + 1 < P.ayahs.length) playAyahs(P.surah, P.ayahs, P.ayahIdx + 1); else { P.ayahIdx = -1; hlAyah(); updPlayers(); } return; }
+    if (P.mode === 'ayah' && P.ayahs) { const rp = S.rep == null ? 1 : S.rep; if (rp === 0 || (P.played || 1) < rp) { P.played = (P.played || 1) + 1; audio.currentTime = 0; safePlay(); hlAyah(); return; } if (P.ayahIdx + 1 < P.ayahs.length) playAyahs(P.surah, P.ayahs, P.ayahIdx + 1); else { P.ayahIdx = -1; hlAyah(); updPlayers(); } return; }
     if (P.mode === 'zk') { updPlayers(); return; }
     if (P.mode === 'zki') { if (P.queue && P.qi + 1 < P.queue.length) { P.qi++; audio.src = P.queue[P.qi]; audio.play().catch(() => {}); } else updPlayers(); return; }
     if (P.repeat) { audio.currentTime = 0; audio.play(); } else if (P.surah < 114) { let m = P.surah + 1; while (m <= 114 && !hasSurah(P.reciter, m)) m++; if (m <= 114) playSurah(m, P.reciter.id); }
@@ -270,7 +273,7 @@
       if (pg) { const mp = pg.parentNode, idx = $$('.mpage', mp).indexOf(pg); glide(mp, -idx * mp.clientWidth); }
       else cur.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-    $$('[data-aylabel]').forEach(e => e.textContent = P.mode === 'ayah' && P.ayahIdx >= 0 ? 'Читается аят ' + (P.ayahIdx + 1) + ' из ' + P.ayahs.length : 'Нажмите на аят, чтобы слушать');
+    $$('[data-aylabel]').forEach(e => e.textContent = P.mode === 'ayah' && P.ayahIdx >= 0 ? ((S.rep == null ? 1 : S.rep) !== 1 ? 'Аят ' : 'Читается аят ') + (P.ayahIdx + 1) + ' из ' + P.ayahs.length + ((S.rep == null ? 1 : S.rep) !== 1 ? ' · ' + (P.played || 1) + (S.rep ? '/' + S.rep : '') : '') : 'Нажмите на аят, чтобы слушать');
   }
 
   /* ---------- экраны ---------- */
@@ -304,7 +307,7 @@
     surahList().then(updPlayers).catch(() => {});
   };
 
-  V.quran = () => `${top('Коран', '#/')}<label class="search g"><span class="dim">${I(IC.search, 18)}</span><input id="q" type="search" placeholder="Поиск по сурам" autocomplete="off"></label>
+  V.quran = () => `${top('Коран', '#/')}<label class="search g"><span class="dim">${I(IC.search, 18)}</span><input id="q" type="search" placeholder="Поиск по сурам" autocomplete="off"><a href="#/find" class="vmic press" aria-label="Найти аят голосом">${I(IC.mic, 19, 1.9, 'var(--gold)')}</a></label>
     <div id="slist" class="stack" style="margin-top:12px"><div class="spin"></div></div>`;
   V.quran.after = async () => {
     try {
@@ -323,7 +326,9 @@
 
   let readMode = store.get('readMode', 'cards');
   V.surah = (n) => `<div id="sv"><div class="spin"></div></div>`;
-  V.surah.after = async (n) => {
+  let jumpTo = null; // открыть суру сразу на нужном аяте: #/surah/N/A
+  V.surah.after = async (n, an) => {
+    if (an) jumpTo = { n: +n, i: Math.max(0, +an - 1) };
     n = +n; if (!(n >= 1 && n <= 114 && n % 1 === 0)) { location.replace('#/quran'); return; }
     S.lastSurah = n; saveS();
     try {
@@ -340,7 +345,7 @@
           <div class="grow" style="min-width:0;text-align:center"><div style="font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ar.englishName)}</div><div class="muted" style="font-size:12px;white-space:nowrap">${AF.SURA_RU[n - 1]}</div></div>
           <button class="ib g press" data-mode="cards" aria-label="Читать по аятам с переводом">${I('<path d="M4 6h16M4 12h16M4 18h10"/>', 18, 2)}</button><span class="g pill pgpill" id="pgi">${ayahs[0].page} / 604</span></div>
           <div class="mpages" id="mp"></div>
-          <div class="mfab"><button class="cover press" data-pickrec aria-label="Сменить чтеца" style="width:46px;height:46px"><span data-recav="46" data-rid="${curRec().id}">${mono(curRec(), 46)}</span></button><button class="playb press" data-act="ayplay" data-pp="18" aria-label="Слушать"></button></div></div>`;
+          <div class="mfab"><button class="cover press" data-pickrec aria-label="Сменить чтеца" style="width:46px;height:46px"><span data-recav="46" data-rid="${curRec().id}">${mono(curRec(), 46)}</span></button>${rptBtn(46)}<button class="playb press" data-act="ayplay" data-pp="18" aria-label="Слушать"></button></div></div>`;
         mState = { n, ayahs, head: `<div class="shead"><span>سورة ${sname}</span></div>${n !== 1 && n !== 9 ? `<div class="bism qr">${BISM}</div>` : ''}` };
       } else {
         html = `${top(ar.englishName, '#/quran')}
@@ -354,7 +359,7 @@
       $('#sv').innerHTML = html;
       if (readMode === 'mushaf') { document.body.classList.add('noNav', 'mread'); const go = () => { if ($('#mp')) paginate(); }; let f = null; try { f = document.fonts && document.fonts.load((S.qs || 28) + 'px ' + (QF[S.qf] || QF.sch), 'بسم'); } catch (e) {} if (f) Promise.race([f, new Promise(r => setTimeout(r, 1500))]).then(go, go); else go(); }
       else {
-        $('#dockHost').innerHTML = `<div class="dock"><div class="g mini"><button class="cover press" data-pickrec aria-label="Сменить чтеца" style="width:44px;height:44px"><span data-recav="44" data-rid="${curRec().id}">${mono(curRec(), 44)}</span></button><a href="#/player" class="grow press" style="min-width:0" aria-label="Открыть плеер"><div style="font-size:14px;font-weight:600" data-prec>${esc(curRec().ru)}</div><div class="muted" style="font-size:12px" data-aylabel></div></a><button class="playb press" data-act="ayplay" data-pp="18" aria-label="Играть"></button></div></div>`;
+        $('#dockHost').innerHTML = `<div class="dock"><div class="g mini"><button class="cover press" data-pickrec aria-label="Сменить чтеца" style="width:44px;height:44px"><span data-recav="44" data-rid="${curRec().id}">${mono(curRec(), 44)}</span></button><a href="#/player" class="grow press" style="min-width:0" aria-label="Открыть плеер"><div style="font-size:14px;font-weight:600" data-prec>${esc(curRec().ru)}</div><div class="muted" style="font-size:12px" data-aylabel></div></a>${rptBtn(44)}<button class="playb press" data-act="ayplay" data-pp="18" aria-label="Играть"></button></div></div>`;
         document.body.classList.add('noNav', 'hasDock');
       }
       if (readMode !== 'mushaf') $$('[data-ai]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('button')) return; playAyahs(n, ayahs, +el.dataset.ai); }));
@@ -367,6 +372,7 @@
       $$('[data-share]').forEach(b => b.onclick = () => shareAyah(ayahs[+b.dataset.share].ar, ayahs[+b.dataset.share].ru, ar.englishName + ', ' + n + ':' + ayahs[+b.dataset.share].n));
       $('[data-act=ayplay]').onclick = e => { e.stopPropagation(); if ((P.mode === 'ayah' && P.surah === n && P.ayahIdx >= 0) || (P.mode === 'surah' && P.surah === n && P.reciter && P.reciter.id === S.reciter)) toggle(); else playAyahs(n, ayahs, 0); };
       updPlayers(); hlAyah();
+      if (jumpTo && jumpTo.n === n && readMode !== 'mushaf') { const el = $('.stack [data-ai="' + jumpTo.i + '"]'); jumpTo = null; if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('jump'); setTimeout(() => el.classList.remove('jump'), 2200); } }
     } catch (e) { if ($('#sv')) $('#sv').innerHTML = top('Коран', '#/quran') + errBox(); }
   };
   /* мусхаф: высота страницы по экрану, шрифт подгоняется, чтобы страница помещалась целиком */
@@ -460,119 +466,183 @@
     $$('.mpage', mp).forEach(p => io.observe(p));
     $$('[data-ai]', mp).forEach(el => el.addEventListener('click', () => playAyahs(n, ayahs, +el.dataset.ai)));
     if (keep != null || (P.mode === 'ayah' && P.surah === n)) hlAyah();
+    if (jumpTo && jumpTo.n === n) { const el = mp.querySelector('[data-ai="' + jumpTo.i + '"]'); jumpTo = null; const pg = el && el.closest('.mpage'); if (pg) { const idx = $$('.mpage', mp).indexOf(pg); mp.scrollLeft = -idx * mp.clientWidth; mp.querySelectorAll('[data-ai="' + el.dataset.ai + '"]').forEach(x => { x.classList.add('jump'); setTimeout(() => x.classList.remove('jump'), 2200); }); } }
   }
 
-  /* ---------- «Проверь себя»: чтение аята с проверкой слов ---------- */
-  // нормализация: без огласовок и особых знаков усмани, разные алифы/я/та-марбута приводятся к одному виду
-  const normBase = w => String(w).replace(/[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\u0640]/g, '').replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/[^\u0621-\u064A\u0670]/g, '');
-  // маленький алиф (ٰ) в обычной орфографии пишется то как алиф (السماوات), то никак (اله, الرحمن): сравниваем с обоими вариантами
-  const normV = w => { const b = normBase(String(w).replace(/ى\u0670/g, 'ى')); const a1 = b.replace(/و\u0670/g, 'ا').replace(/\u0670/g, 'ا'), a2 = b.replace(/\u0670/g, ''); return a1 === a2 ? [a1] : [a1, a2]; };
-  const normW = w => normV(w)[0];
-  const lev = (a, b) => { const m = a.length, n = b.length; if (!m || !n) return m || n; let pr = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cu = [i]; for (let j = 1; j <= n; j++) cu[j] = Math.min(pr[j] + 1, cu[j - 1] + 1, pr[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); pr = cu; } return pr[n]; };
-  const simW = (a, b) => { if (!a || !b) return 0; if (a === b) return 1; return 1 - lev(a, b) / Math.max(a.length, b.length); };
-  // выравнивание услышанных слов с текстом аята: совпало / почти / ошибка / пропуск, лишние слова (например, истиаза) не штрафуются
-  function alignRecite(R, Hs) {
-    // R: варианты написания каждого слова аята, Hs: услышанные слова
-    const m = R.length, n = Hs.length, INF = 1e9;
-    const sim = (vs, h) => Math.max(...vs.map(v => simW(v, h)));
-    const cat = (a, b) => { const o = []; a.forEach(x => b.forEach(y => o.push(x + y))); return o; };
-    const D = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(INF)), B = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(null));
-    D[0][0] = 0;
-    // лишние услышанные слова (повторы, истиаза) почти бесплатны, явная замена дороже пропуска — так повторное чтение аята не превращается в ошибки
-    const subC = s => s >= .8 ? 0 : s >= .55 ? .45 : 1.5;
-    for (let i = 0; i <= m; i++) for (let j = 0; j <= n; j++) {
-      const d = D[i][j]; if (d >= INF) continue;
-      const upd = (ii, jj, c, op) => { if (ii <= m && jj <= n && d + c < D[ii][jj]) { D[ii][jj] = d + c; B[ii][jj] = { i, j, op }; } };
-      if (i < m && j < n) upd(i + 1, j + 1, subC(sim(R[i], Hs[j])), 's');
-      // слитно/раздельно (يا ايها ↔ يايها) — только при уверенном совпадении
-      if (i < m && j + 1 < n && sim(R[i], Hs[j] + Hs[j + 1]) >= .8) upd(i + 1, j + 2, .05, 'm');
-      if (i + 1 < m && j < n && sim(cat(R[i], R[i + 1]), Hs[j]) >= .8) upd(i + 2, j + 1, .05, 'r');
-      if (i < m) upd(i + 1, j, 1, 'd');
-      if (j < n) upd(i, j + 1, .3, 'i');
-    }
-    const res = new Array(m).fill(null).map(() => ({ st: 'miss', heard: '' }));
-    let i = m, j = n;
-    while (i > 0 || j > 0) {
-      const b = B[i][j]; if (!b) break;
-      if (b.op === 's') { const sm = sim(R[b.i], Hs[b.j]); res[b.i] = { st: sm >= .8 ? 'ok' : sm >= .55 ? 'near' : 'bad', heard: Hs[b.j], hj: b.j }; }
-      else if (b.op === 'm') res[b.i] = { st: 'ok', heard: Hs[b.j] + ' ' + Hs[b.j + 1], hj: b.j + 1 };
-      else if (b.op === 'r') { res[b.i] = { st: 'ok', heard: Hs[b.j], hj: b.j }; res[b.i + 1] = { st: 'ok', heard: '', hj: b.j }; }
-      i = b.i; j = b.j;
-    }
-    // пропуск, на месте которого прозвучало другое слово, — это замена: «вместо X прозвучало Y»
-    const used = new Set(res.filter(r => r.hj != null).map(r => r.hj));
-    res.forEach((r, q) => {
-      if (r.st !== 'miss') return;
-      let lo = -1, hi = n; for (let k = q - 1; k >= 0; k--) if (res[k].hj != null) { lo = res[k].hj; break; } for (let k = q + 1; k < m; k++) if (res[k].hj != null) { hi = res[k].hj; break; }
-      if (hi === n && q < m - 1) return;
-      let best = -1, bs = -1; for (let k = lo + 1; k < hi; k++) if (!used.has(k)) { const sm = sim(R[q], Hs[k]); if (sm > bs) { bs = sm; best = k; } }
-      if (best >= 0 && (hi - lo - 1) <= 2) { used.add(best); res[q] = { st: bs >= .55 ? 'near' : 'bad', heard: Hs[best], hj: best }; }
-    });
-    return res;
-  }
-  const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  /* ---------- «Проверь себя»: чтение аята с проверкой огласовок, букв и правил таджвида (модель работает на телефоне) ---------- */
   let CK = null;
-  function stopCheck() { if (!CK) return; CK.on = false; try { CK.rec && CK.rec.abort(); } catch (e) {} try { CK.au.pause(); } catch (e) {} CK = null; }
+  function stopCheck() { if (!CK) return; CK.dead = true; try { CK.rec && CK.rec.stop(); } catch (e) {} try { CK.au && CK.au.pause(); } catch (e) {} clearInterval(CK.vu); clearInterval(CK.live); CK = null; }
   V.check = (sn, an) => {
     const n = Math.min(114, Math.max(1, +sn || 1)), list = store.get('c.surahs') || [];
     const opts = Array.from({ length: 114 }, (_, k) => `<option value="${k + 1}"${k + 1 === n ? ' selected' : ''}>${k + 1}. ${esc(list[k] ? list[k].englishName : AF.SURA_RU[k])} · ${AF.SURA_RU[k]}</option>`).join('');
+    const hide = store.get('ckHide', false);
     return `${top('Проверь себя', '#/')}
       <div class="g chkset a"><select id="cks" aria-label="Сура">${opts}</select><div class="row" style="gap:8px;margin-top:8px"><select id="cka" aria-label="Аят" style="flex:1"><option>…</option></select>
-      <button class="chip g press${store.get('ckHide', false) ? ' on' : ''}" id="ckh" aria-pressed="${store.get('ckHide', false)}">${store.get('ckHide', false) ? 'По памяти' : 'С текстом'}</button></div></div>
+      <button class="chip g press${hide ? ' on' : ''}" id="ckh" aria-pressed="${hide}">${hide ? 'По памяти' : 'С текстом'}</button></div></div>
       <div class="g chkbox a d1"><div id="ckt" class="cktxt qr" lang="ar" dir="rtl"><div class="spin"></div></div><div id="ckr" class="ckres"></div></div>
       <div class="ckctl a d2"><button class="ckmic press" id="ckm" aria-label="Начать чтение">${I(IC.mic, 30, 2, '#1a1208')}</button><div id="ckst" class="muted ckst">Нажмите и читайте аят вслух</div></div>
       <div class="row a d2" style="gap:8px;justify-content:center;margin-top:10px"><button class="btn g press" id="ckp" style="flex:1">▶ Послушать</button><button class="btn gold press" id="ckn" style="flex:1">Следующий аят ›</button></div>
-      <div class="muted" style="font-size:12px;text-align:center;margin:14px 6px 0;line-height:1.45">Проверяются слова: пропуски и ошибки. Правила таджвида так проверить нельзя, для них нужен учитель. Голос распознаёт сервис Google в браузере Chrome, нужен интернет.</div>`;
+      <div class="muted" style="font-size:12px;text-align:center;margin:14px 6px 0;line-height:1.45">Проверяются огласовки и танвин, буквы (в том числе твёрдые и мягкие), пропуски, мадды, гунна, ихфа, икляб, идгам, шадда и калькаля. Тафхим буквы ر и лям в слове «Аллах» пока не проверяются. Проверка работает на телефоне, запись никуда не отправляется. Это помощник для самопроверки и не заменяет учителя.</div>`;
   };
   V.check.after = async (sn, an) => {
     const n = Math.min(114, Math.max(1, +sn || 1));
-    let ar; try { [ar] = await surahText(n); } catch (e) { $('#ckt').innerHTML = errBox(); return; }
+    let data; try { data = await AFTJ.refSurah(n); } catch (e) { $('#ckt').innerHTML = errBox(); return; }
     if (!$('#ckt')) return;
-    const ays = ar.ayahs.map((a, i) => cleanAyah(a.text, n, i));
-    let ai = Math.min(ays.length - 1, Math.max(0, (+an || 1) - 1));
-    $('#cka').innerHTML = ays.map((_, k) => `<option value="${k + 1}"${k === ai ? ' selected' : ''}>Аят ${k + 1} из ${ays.length}</option>`).join('');
+    let ai = Math.min(data.length - 1, Math.max(0, (+an || 1) - 1));
+    const ay = data[ai], W = ay.w.length;
+    $('#cka').innerHTML = data.map((_, k) => `<option value="${k + 1}"${k === ai ? ' selected' : ''}>Аят ${k + 1} из ${data.length}</option>`).join('');
     $('#cks').onchange = e => location.replace('#/check/' + e.target.value + '/1');
     $('#cka').onchange = e => location.replace('#/check/' + n + '/' + e.target.value);
     let hide = store.get('ckHide', false);
-    $('#ckh').onclick = () => { hide = !hide; store.set('ckHide', hide); $('#ckh').classList.toggle('on', hide); $('#ckh').textContent = hide ? 'По памяти' : 'С текстом'; paint(); };
-    stopCheck(); CK = { on: false, rec: null, au: new Audio(), base: '', cur: '', res: null };
-    const ck = CK;
-    const toks = ays[ai].split(' '), idx = []; toks.forEach((t, k) => { if (normW(t)) idx.push(k); });
-    const R = idx.map(k => normV(toks[k]));
-    const words = () => (ck.base + ' ' + ck.cur).split(/\s+/).map(normW).filter(Boolean);
-    function paint(final) {
-      const res = ck.res; let last = -1; if (res) res.forEach((r, q) => { if (r.st !== 'miss') last = q; });
-      const stOf = q => { if (!res) return 'pend'; const r = res[q]; if (r.st !== 'miss') return r.st; return final || q < last ? 'miss' : 'pend'; };
-      $('#ckt').innerHTML = toks.map((t, k) => { const q = idx.indexOf(k); if (q < 0) return `<span class="w mk">${esc(t)}</span>`; const st = stOf(q); return `<span class="w ${st}${hide && st === 'pend' ? ' hid' : ''}" data-q="${q}">${esc(t)}</span>`; }).join(' ') + ` <span class="am">﴿${AR_DIG(ai + 1)}﴾</span>`;
-      if (!final) { $('#ckr').innerHTML = ''; return; }
-      const ok = res.filter(r => r.st === 'ok').length, nr = res.filter(r => r.st === 'near').length, errs = res.map((r, q) => ({ r, q })).filter(x => x.r.st === 'bad' || x.r.st === 'miss');
-      const head = !errs.length && !nr ? `<div class="ckgood">Ма шаа Аллах! Без ошибок</div>` : `<div class="ckscore"><b>${ok + nr}</b> из ${R.length} слов прочитано верно${nr ? `, ${nr} неточно` : ''}</div>`;
-      const lines = errs.slice(0, 8).map(x => `<div class="ckerr">${x.r.st === 'miss' ? `Пропущено: <span class="qr" lang="ar">${esc(toks[idx[x.q]])}</span>` : `Вместо <span class="qr" lang="ar">${esc(toks[idx[x.q]])}</span> прозвучало <span class="qr" lang="ar">${esc(x.r.heard)}</span>`}</div>`).join('');
-      $('#ckr').innerHTML = head + lines + (errs.length || nr ? '<div class="muted" style="font-size:12px;margin-top:6px">Нажмите на выделенное слово или «Послушать», чтобы сравнить</div>' : '');
+    stopCheck(); const ck = CK = { rec: null, au: new Audio(), parts: [], busy: Promise.resolve(), reach: -1, res: null, on: false };
+    const setSt = t => { const e = $('#ckst'); if (e) e.textContent = t; };
+    function paint() {
+      const res = ck.res;
+      $('#ckt').innerHTML = ay.w.map((t, k) => {
+        let c = 'pend';
+        if (res) c = res[k].notes.some(x => x.rule === 'word') ? 'miss' : res[k].jali ? 'bad' : !res[k].ok ? 'near' : 'ok';
+        else if (k <= ck.reach) c = 'read';
+        return `<span class="w ${c}${hide && c === 'pend' ? ' hid' : ''}" data-k="${k}">${esc(t)}</span>`;
+      }).join(' ') + ` <span class="am">﴿${AR_DIG(ai + 1)}﴾</span>`;
+      if (!res) { $('#ckr').innerHTML = ''; return; }
+      const bad = res.filter(r => r.jali).length, fine = res.filter(r => !r.ok && !r.jali).length, ok = res.filter(r => r.ok).length;
+      const head = !bad && !fine ? `<div class="ckgood">Ма шаа Аллах! Ошибок не найдено</div>` : `<div class="ckscore"><b>${ok}</b> из ${W} слов без замечаний${bad ? ` · явных ошибок: ${bad}` : ''}${fine ? ` · тонкостей таджвида: ${fine}` : ''}</div>`;
+      const lines = res.map((r, k) => ({ r, k })).filter(x => !x.r.ok).slice(0, 12).map(x => `<div class="ckerr ${x.r.jali ? 'j' : 'k'}" data-k="${x.k}"><span class="qr" lang="ar">${esc(x.r.word)}</span><span>${x.r.notes.map(q => esc(q.msg)).join('<br>')}</span></div>`).join('');
+      $('#ckr').innerHTML = head + lines + (bad || fine ? '<div class="muted" style="font-size:12px;margin-top:8px">Красным — явные ошибки, жёлтым — тонкости таджвида. Нажмите «Послушать», чтобы сравнить с чтецом</div>' : '');
     }
     paint();
-    const setSt = t => { const e = $('#ckst'); if (e) e.textContent = t; };
-    const finish = () => { ck.on = false; try { ck.rec && ck.rec.stop(); } catch (e) {} $('#ckm') && $('#ckm').classList.remove('on'); if (!words().length) { setSt('Ничего не услышано. Нажмите и читайте громче'); paint(); return; } ck.res = alignRecite(R, words()); paint(true); setSt('Нажмите, чтобы прочитать ещё раз'); };
-    const listen = () => {
-      if (!SRec) { setSt('Этот браузер не умеет распознавать речь. Откройте приложение в Google Chrome'); return; }
-      try { audio.pause(); } catch (e) {} try { ck.au.pause(); } catch (e) {}
-      ck.base = ''; ck.cur = ''; ck.res = null; ck.on = true; paint(); $('#ckm').classList.add('on'); setSt('Слушаю… читайте аят');
-      const start = () => {
-        const r = new SRec(); ck.rec = r; r.lang = 'ar-SA'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
-        r.onresult = e => { if (CK !== ck || ck.rec !== r) return; let t = ''; for (let k = 0; k < e.results.length; k++) t += ' ' + e.results[k][0].transcript; ck.cur = t; const w = words(); ck.res = alignRecite(R, w); if (!ck.on) { paint(true); return; } paint(); if (ck.res[R.length - 1].st !== 'miss' && ck.res.filter(x => x.st === 'miss').length === 0) { buzz(15); finish(); } };
-        r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { ck.on = false; $('#ckm').classList.remove('on'); setSt('Разрешите доступ к микрофону для этого приложения'); } else if (e.error === 'network') { ck.on = false; $('#ckm').classList.remove('on'); setSt('Нужен интернет для распознавания речи'); } };
-        r.onend = () => { if (CK !== ck) return; if (ck.on) { ck.base += ' ' + ck.cur; ck.cur = ''; try { start(); } catch (e) { finish(); } } };
-        r.start();
-      };
-      try { start(); } catch (e) { ck.on = false; setSt('Не удалось включить микрофон'); }
+    $('#ckh').onclick = () => { hide = !hide; store.set('ckHide', hide); $('#ckh').classList.toggle('on', hide); $('#ckh').textContent = hide ? 'По памяти' : 'С текстом'; paint(); };
+    const mic = $('#ckm');
+    const heardNow = () => ck.parts.length ? AFTJ.joinHeard(ck.parts) : null;
+    const segment = (a, z) => {
+      const rec = ck.rec, t0 = rec.t(a);
+      ck.busy = ck.busy.then(async () => {
+        if (ck.dead) return;
+        const pcm = await rec.slice(a, z); if (pcm.length < 1600) return;
+        const h = await AFTJ.hear(pcm); h.t0 = t0; ck.parts.push(h);
+        ck.prov = null; const hn = heardNow(); ck.reach = Math.max(ck.reach, AFTJ.reached(ay, hn.s));
+        if (!ck.dead && !ck.res) paint();
+        if (ck.on && ck.reach >= W - 1) { ck.endB = z; finish(); }
+      }).catch(e => console.error('ckseg', e && e.stack || e));
     };
-    $('#ckm').onclick = () => { if (ck.on) finish(); else listen(); };
+    async function finish() {
+      if (!ck.on) return; ck.on = false; clearInterval(ck.vu); clearInterval(ck.live); mic.classList.remove('on'); mic.style.removeProperty('--lv');
+      const total = Math.min(ck.endB || Infinity, ck.rec.finish()[1]);
+      setSt('Проверяю…'); await ck.busy; if (ck.dead) return;
+      // итог — по всей записи целиком (без разрезов внутри слов); длинный аят модуль сам делит по самым тихим местам
+      let h = null; try { const pcm = await ck.rec.slice(0, total); if (pcm.length > 3200) h = await AFTJ.hear(pcm); } catch (e) { h = heardNow(); }
+      if (ck.dead) return;
+      if (!h || h.s.length < 3) { setSt('Ничего не услышано. Нажмите и читайте громче'); ck.reach = -1; paint(); return; }
+      const ref = AFTJ.recited(ay, h.s); ck.res = AFTJ.listen(ref, h.s, h.probs, h.times);
+      paint(); setSt('Нажмите, чтобы прочитать ещё раз'); buzz(ck.res.some(r => r.jali) ? [60, 40, 60] : 20);
+    }
+    async function start() {
+      try { audio.pause(); } catch (e) {} try { ck.au.pause(); } catch (e) {}
+      if (!AFTJ.ready() && !(await AFTJ.cached()) && !ck.okDl) { ck.okDl = true; setSt('Один раз нужно скачать модуль проверки (около 28 МБ). Нажмите микрофон ещё раз, чтобы скачать и начать'); return; }
+      if (!AFTJ.ready()) { mic.disabled = true; try { await AFTJ.loadModel(p => setSt('Загружаю модуль проверки: ' + Math.round(p * 100) + '%')); } catch (e) { mic.disabled = false; setSt('Не удалось загрузить модуль. Проверьте интернет и попробуйте снова'); return; } mic.disabled = false; if (ck.dead) return; }
+      ck.parts = []; ck.res = null; ck.reach = -1; ck.endB = 0; ck.busy = Promise.resolve();
+      try { ck.rec = await AFTJ.recorder(segment); } catch (e) { setSt(e && e.name === 'NotAllowedError' ? 'Разрешите доступ к микрофону для этого приложения' : 'Не удалось включить микрофон'); return; }
+      if (ck.dead) { ck.rec.stop(); return; }
+      ck.on = true; paint(); mic.classList.add('on'); setSt('Слушаю… читайте аят, в конце нажмите ещё раз');
+      ck.vu = setInterval(() => { if (ck.rec) mic.style.setProperty('--lv', Math.min(1, ck.rec.level()).toFixed(2)); if (ck.rec && ck.rec.seconds() > 150) finish(); }, 120);
+      // пока фраза ещё читается: предварительное распознавание раз в ~2,5 с, чтобы слова открывались на ходу
+      ck.live = setInterval(() => {
+        if (!ck.on || ck.provBusy) return; const [a, z] = ck.rec.pending(); if (ck.rec.t(z - a) < 1.5) return;
+        ck.provBusy = true;
+        ck.busy.then(async () => { const pcm = await ck.rec.slice(a, z); const h = await AFTJ.hear(pcm); const all = AFTJ.joinHeard(ck.parts.concat([Object.assign(h, { t0: 0 })]));
+          const r = AFTJ.reached(ay, all.s); if (!ck.dead && ck.on && r > ck.reach) { ck.reach = r; paint(); } }).catch(() => {}).then(() => { ck.provBusy = false; });
+      }, 2500);
+    }
+    mic.onclick = () => { if (ck.on) finish(); else start(); };
     const rr = curRec().ea ? curRec() : recById('afs');
-    const playRef = () => { if (ck.on) finish(); try { audio.pause(); } catch (e) {} ck.au.src = AYAH_AUDIO(rr, n, ai + 1); ck.au.play().catch(() => toast('Не удалось воспроизвести, проверьте интернет')); setSt('Читает ' + rr.ru); };
-    $('#ckp').onclick = playRef;
-    $('#ckt').onclick = e => { if (e.target.closest('.w.bad,.w.miss,.w.near')) playRef(); };
-    const nx = ai + 1 < ays.length ? `#/check/${n}/${ai + 2}` : n < 114 ? `#/check/${n + 1}/1` : '';
+    $('#ckp').onclick = () => { if (ck.on) finish(); try { audio.pause(); } catch (e) {} ck.au.src = AYAH_AUDIO(rr, n, ai + 1); ck.au.play().catch(() => toast('Не удалось воспроизвести, проверьте интернет')); setSt('Читает ' + rr.ru); };
+    $('#ckr').onclick = e => { const el = e.target.closest('[data-k]'); if (!el) return; const w = $('#ckt [data-k="' + el.dataset.k + '"]'); if (w) { w.classList.add('flash'); setTimeout(() => w.classList.remove('flash'), 900); } };
+    const nx = ai + 1 < data.length ? `#/check/${n}/${ai + 2}` : n < 114 ? `#/check/${n + 1}/1` : '';
     if (nx) $('#ckn').onclick = () => location.replace(nx); else $('#ckn').style.display = 'none';
+  };
+
+  /* ---------- найти аят голосом (та же модель, работает на телефоне) ---------- */
+  V.find = () => `${top('Найти аят голосом', '#/quran')}
+    <div class="ckctl a" style="margin-top:22px"><button class="ckmic press" id="fdm" aria-label="Начать">${I(IC.mic, 30, 2, '#1a1208')}</button><div id="fdst" class="muted ckst">Нажмите и прочитайте отрывок аята, 3–10 секунд</div></div>
+    <div id="fdr" class="stack a d1" style="margin-top:16px"></div>
+    <div class="muted" style="font-size:12px;text-align:center;margin:16px 6px 0;line-height:1.45">Распознавание работает на телефоне, запись никуда не отправляется. Короткие и часто повторяющиеся аяты (например, «فَبِأَىِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ») встречаются в Коране несколько раз: смотрите все найденные варианты.</div>`;
+  V.find.after = () => {
+    stopCheck(); const ck = CK = { rec: null, au: null, on: false };
+    const mic = $('#fdm'), st = t => { const e = $('#fdst'); if (e) e.textContent = t; };
+    async function finish() {
+      if (!ck.on) return; ck.on = false; clearInterval(ck.vu); mic.classList.remove('on');
+      const total = ck.rec.finish()[1]; st('Ищу…');
+      try {
+        const pcm = await ck.rec.slice(0, total); if (ck.dead) return;
+        const h = await AFTJ.hear(pcm); if (ck.dead) return;
+        const res = h.s.length >= 3 ? await AFTJ.find(h.s) : [];
+        if (!res.length || res[0][2] < .45) { st('Не удалось узнать аят. Прочитайте отрывок подлиннее и чётче'); $('#fdr').innerHTML = ''; return; }
+        st(res[0][2] >= .75 ? 'Найдено' : 'Возможно, это один из этих аятов');
+        const top3 = res.filter((r, i) => i === 0 || r[2] >= Math.max(.45, res[0][2] - .2)).slice(0, 4);
+        const list = store.get('c.surahs') || [];
+        const cards = await Promise.all(top3.map(async ([sn, an, sc]) => { let ar = '', ru = ''; try { const [A, R] = await surahText(sn); ar = cleanAyah(A.ayahs[an - 1].text, sn, an - 1); ru = R.ayahs[an - 1].text; } catch (e) {}
+          return `<div class="gd ayah"><div class="row" style="justify-content:space-between"><span class="num">${sn}:${an} · ${esc(list[sn - 1] ? list[sn - 1].englishName : AF.SURA_RU[sn - 1])}</span><span class="badge gold">совпадение ${Math.round(sc * 100)}%</span></div>
+            ${ar ? `<div class="at qr">${esc(ar)}</div>` : ''}${ru ? `<div class="tr">${esc(ru)}</div>` : ''}
+            <div class="row" style="gap:8px;margin-top:12px"><a class="btn gold press" style="flex:1;height:42px" href="#/surah/${sn}/${an}">Открыть</a><a class="btn g press" style="flex:1;height:42px" href="#/check/${sn}/${an}">Проверить чтение</a></div></div>`; }));
+        if (!ck.dead) $('#fdr').innerHTML = cards.join('');
+      } catch (e) { st('Не получилось. Проверьте интернет при первом запуске и попробуйте снова'); }
+    }
+    async function start() {
+      try { audio.pause(); } catch (e) {}
+      if (!AFTJ.ready() && !(await AFTJ.cached()) && !ck.okDl) { ck.okDl = true; st('Один раз нужно скачать модуль распознавания (около 28 МБ). Нажмите микрофон ещё раз'); return; }
+      if (!AFTJ.ready()) { mic.disabled = true; try { await AFTJ.loadModel(p => st('Загружаю модуль: ' + Math.round(p * 100) + '%')); } catch (e) { mic.disabled = false; st('Не удалось загрузить модуль. Проверьте интернет'); return; } mic.disabled = false; if (ck.dead) return; }
+      $('#fdr').innerHTML = '';
+      try { ck.rec = await AFTJ.recorder(() => { if (ck.on && ck.rec.seconds() > 2.5) finish(); }); } catch (e) { st(e && e.name === 'NotAllowedError' ? 'Разрешите доступ к микрофону для этого приложения' : 'Не удалось включить микрофон'); return; }
+      if (ck.dead) { ck.rec.stop(); return; }
+      ck.on = true; mic.classList.add('on'); st('Слушаю… прочитайте отрывок');
+      ck.vu = setInterval(() => { if (ck.rec) mic.style.setProperty('--lv', Math.min(1, ck.rec.level()).toFixed(2)); if (ck.rec && ck.rec.seconds() > 20) finish(); }, 120);
+    }
+    mic.onclick = () => { if (ck.on) finish(); else start(); };
+  };
+
+  /* ---------- уроки таджвида ---------- */
+  let TJL = null;
+  const lessons = () => TJL || (TJL = fetch('data/tajweed-lessons.json').then(r => { if (!r.ok) throw new Error('net'); return r.json(); }).catch(e => { TJL = null; throw e; }));
+  // арабские вставки внутри русского текста: отдельный блок с арабским шрифтом и своим направлением
+  const arIn = t => esc(t).replace(/[\u0600-\u06FF](?:[\u0600-\u06FF\u0750-\u077F\s]*[\u0600-\u06FF])?/g, m => `<bdi class="arin" lang="ar">${m}</bdi>`);
+  const ring = (pc, sz) => { const r = sz / 2 - 3, c = 2 * Math.PI * r; return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="4"/><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke="var(--gold)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pc / 100)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/><text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-size="${sz * .27}" font-weight="700" fill="currentColor">${pc}%</text></svg>`; };
+  V.tajweed = () => `${top('Уроки таджвида', '#/more')}<div id="tjl" class="stack a" style="gap:8px"><div class="spin"></div></div>
+    <div class="muted" style="font-size:12px;text-align:center;margin:14px 6px 0;line-height:1.45">Уроки составлены по общепринятым правилам чтения Хафс от Асыма. Каждый пример взят из текста мусхафа и проверен. Для полного освоения таджвида нужен учитель.</div>`;
+  V.tajweed.after = async () => {
+    try { const L = await lessons(), sc = store.get('tjScore', {});
+      $('#tjl').innerHTML = L.map((l, i) => `<a href="#/lesson/${i}" class="g li press"><span class="tjring" style="color:var(--text)">${ring(sc[l.id] || 0, 46)}</span><div class="grow"><div class="tt">${i + 1}. ${esc(l.t)}</div><div class="st">${esc(l.s)}</div></div>${I(IC.chev, 18, 1.8, 'var(--dim)')}</a>`).join('');
+    } catch (e) { $('#tjl').innerHTML = errBox(); }
+  };
+  V.lesson = i => `<div id="lsv"><div class="spin"></div></div>`;
+  V.lesson.after = async i => {
+    let L; try { L = await lessons(); } catch (e) { $('#lsv').innerHTML = top('Урок', '#/tajweed') + errBox(); return; }
+    i = Math.max(0, Math.min(L.length - 1, +i || 0)); const l = L[i]; if (!$('#lsv')) return;
+    const hr = recById('hsr');
+    const exHtml = await Promise.all(l.ex.map(async (e, k) => { let ar = '', ru = ''; try { const [A, R] = await surahText(e.s); ar = cleanAyah(A.ayahs[e.a - 1].text, e.s, e.a - 1); ru = R.ayahs[e.a - 1].text; } catch (x) {}
+      const txt = ar ? ar.split(' ').map(t => t === e.w ? `<mark class="tjw">${esc(t)}</mark>` : esc(t)).join(' ') : `<mark class="tjw">${esc(e.w)}</mark>`;
+      return `<div class="gd ayah"><div class="row" style="justify-content:space-between"><span class="num">${e.s}:${e.a}</span></div><div class="at qr">${txt}</div><div class="tjnote">${arIn(e.n)}</div>
+        <div class="row" style="gap:8px;margin-top:12px"><button class="btn g press" style="flex:1;height:42px" data-lplay="${k}">▶ Послушать</button><a class="btn gold press" style="flex:1;height:42px" href="#/check/${e.s}/${e.a}">${I(IC.mic, 16, 2, '#1a1208')} Проверить себя</a></div></div>`; }));
+    $('#lsv').innerHTML = `${top('Урок ' + (i + 1), '#/tajweed')}
+      <div class="a"><div class="sh" style="font-size:22px;font-weight:700;line-height:1.25">${esc(l.t)}</div><div class="muted" style="margin-top:4px">${esc(l.s)}</div></div>
+      <div class="gd a d1 tjbody">${l.b.map(p => `<p>${arIn(p)}</p>`).join('')}</div>
+      <div class="sec sh">Примеры из Корана</div><div class="stack a d2">${exHtml.join('')}</div>
+      <div class="sec sh">Тест</div><div class="gd tjq" id="tjq"></div>
+      <div class="snav">${i > 0 ? `<a class="g pill press" data-rep href="#/lesson/${i - 1}">‹ Назад</a>` : '<span></span>'}${i + 1 < L.length ? `<a class="g pill press" data-rep href="#/lesson/${i + 1}">Следующий урок ›</a>` : ''}</div>`;
+    const au = new Audio(); stopCheck(); CK = { au, dead: false };
+    $$('[data-lplay]').forEach(b => b.onclick = () => { const e = l.ex[+b.dataset.lplay]; try { audio.pause(); } catch (x) {} au.src = AYAH_AUDIO(hr, e.s, e.a); au.play().catch(() => toast('Не удалось воспроизвести, проверьте интернет')); });
+    // тест: по одному вопросу, результат сохраняется
+    let qi = 0, right = 0;
+    const drawQ = () => {
+      const box = $('#tjq'); if (!box) return;
+      if (qi >= l.q.length) { const pc = Math.round(100 * right / l.q.length), sc = store.get('tjScore', {}); if (pc > (sc[l.id] || 0)) { sc[l.id] = pc; store.set('tjScore', sc); }
+        box.innerHTML = `<div style="text-align:center"><div style="color:var(--text);display:inline-block">${ring(pc, 72)}</div><div style="font-weight:700;margin-top:6px">${pc === 100 ? 'Ма шаа Аллах! Всё верно' : 'Верно ' + right + ' из ' + l.q.length}</div><button class="btn g press" style="width:100%;margin-top:12px" id="tjre">Пройти ещё раз</button></div>`;
+        $('#tjre').onclick = () => { qi = 0; right = 0; drawQ(); }; return; }
+      const q = l.q[qi];
+      box.innerHTML = `<div class="muted" style="font-size:12px">Вопрос ${qi + 1} из ${l.q.length}</div><div style="font-weight:600;margin:6px 0 10px">${arIn(q.q)}</div><div class="stack" style="gap:8px">${q.o.map((o, k) => `<button class="opt g press" data-o="${k}">${arIn(o)}</button>`).join('')}</div>`;
+      $$('[data-o]', box).forEach(b => b.onclick = () => { if (box.dataset.lock) return; box.dataset.lock = 1; const k = +b.dataset.o, ok = k === q.c; if (ok) right++; buzz(ok ? 20 : [70, 50, 70]);
+        b.classList.add(ok ? 'ok' : 'bad'); if (!ok) $$('[data-o]', box)[q.c].classList.add('ok'); setTimeout(() => { delete box.dataset.lock; qi++; drawQ(); }, ok ? 700 : 1500); });
+    };
+    drawQ();
   };
 
   function shareAyah(ar, ru, ref) {
@@ -859,7 +929,7 @@
   /* ещё, настройки, обои, избранное */
   V.more = () => `${top('Ещё', '#/')}<div class="stack a" style="gap:8px">${[
     ['#/favorites', IC.bm, 'Избранное', 'Сохранённые аяты'], ['#/look', IC.img, 'Оформление', 'Тема, мусхаф, обои, дата по хиджре'], ['#/settings', IC.pin, 'Город и намазы', 'Местоположение, способ расчёта'],
-    ['#/qibla', IC.compass, 'Кибла', 'Направление на Каабу'], ['#/check', IC.mic, 'Проверь себя', 'Чтение Корана с проверкой ошибок'], ['#/quiz', IC.quiz, 'Викторина', 'Проверьте знания'], ['#/about', IC.info, 'О приложении', 'Источники и переводы']
+    ['#/qibla', IC.compass, 'Кибла', 'Направление на Каабу'], ['#/tajweed', IC.quran || IC.bm, 'Уроки таджвида', '14 уроков с примерами, озвучкой и тестами'], ['#/check', IC.mic, 'Проверь себя', 'Чтение Корана с проверкой ошибок'], ['#/find', IC.search, 'Найти аят голосом', 'Прочитайте отрывок, и приложение найдёт аят'], ['#/quiz', IC.quiz, 'Викторина', 'Проверьте знания'], ['#/about', IC.info, 'О приложении', 'Источники и переводы']
   ].map(([h, ic, t, s]) => `<a href="${h}" class="g li press"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--chip);flex:none">${I(ic, 21, 1.6, 'var(--gold)')}</span><div class="grow"><div class="tt">${t}</div><div class="st">${s}</div></div>${I(IC.chev, 18, 1.8, 'var(--dim)')}</a>`).join('')}</div>`;
 
   V.favorites = () => { const f = store.get('favs', []); return `${top('Избранное', '#/more')}${f.length ? `<div class="stack">${f.map(x => `<div class="gd ayah"><div class="row" style="justify-content:space-between"><a class="num press" href="#/surah/${x.ref.split(':')[0]}">${esc(x.name)} · ${esc(x.ref)}</a><button class="press" data-del="${esc(x.ref)}" aria-label="Удалить">${I('<path d="M6 6l12 12M18 6L6 18"/>', 18, 1.8, 'var(--dim)')}</button></div><div class="at qr" style="font-size:24px">${esc(x.ar)}</div><div class="tr">${esc(x.ru)}</div></div>`).join('')}</div>` : `<div class="gd" style="padding:24px;text-align:center"><div style="font-weight:600">Пока пусто</div><div class="muted" style="font-size:13.5px;margin-top:6px">Нажмите на закладку у аята, чтобы сохранить его сюда.</div></div>`}`; };
@@ -911,11 +981,12 @@
   };
 
   V.about = () => `${top('О приложении', '#/more')}<div class="gd" style="padding:18px;line-height:1.6;font-size:14px">
-    <div style="text-align:center;margin-bottom:10px"><img src="img/${S.theme==='white'?'mark-ink':'mark'}.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.12</div></div>
+    <div style="text-align:center;margin-bottom:10px"><img src="img/${S.theme==='white'?'mark-ink':'mark'}.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.14</div></div>
     <b>Текст Корана:</b> «Усмани», через открытый сервис alquran.cloud (Tanzil).<br>
     <b>Перевод смыслов:</b> Эльмир Кулиев.<br>
     <b>Аудио:</b> суры — mp3quran.net, Умар Сильдинский, Юсуф ас-Сакир и Мухаммад аль-Люхайдан — Way2Quran (way2quran.com), аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>
     <b>Шрифт Корана:</b> Scheherazade New (SIL, лицензия OFL).<br>
+    <b>Проверка чтения и голосовой поиск:</b> модель HisnLabs Tajweed v2 (Apache-2.0) на основе Quran Muaalem (MIT) и tarteel-ai/whisper-base-ar-quran (Apache-2.0); эталон произношения — quran-transcript (MIT); движок ONNX Runtime Web (MIT). Всё работает на телефоне, запись не отправляется.<br>
     <b>Имена Аллаха:</b> озвучка синтезом речи (голос Piper «kareem», арабский).<br>
     <b>Время намазов:</b> рассчитывается на телефоне по выбранному способу (библиотека Adhan).<br>
     <b>Азкары и дуа:</b> по сборнику «Крепость мусульманина»; источник указан у каждого поминания.<br>
@@ -958,6 +1029,11 @@
     updPlayers();
   }
   document.addEventListener('click', e => {
+    const rb = e.target.closest('[data-rpt]');
+    if (rb) { e.preventDefault(); if (!recById(S.reciter).ea) { toast('У этого чтеца только суры целиком: для повтора аята выберите другого чтеца'); return; }
+      const cur = S.rep == null ? 1 : S.rep; S.rep = REPS[(REPS.indexOf(cur) + 1) % REPS.length]; saveS(); P.played = 1;
+      $$('[data-rpt]').forEach(x => { x.classList.toggle('on', S.rep !== 1); x.querySelector('b').textContent = rptLbl(); });
+      toast(S.rep === 1 ? 'Без повтора' : S.rep === 0 ? 'Каждый аят повторяется бесконечно' : 'Каждый аят прозвучит ' + S.rep + ' раза'.replace('10 раза', '10 раз').replace('5 раза', '5 раз')); hlAyah(); return; }
     if (e.target.closest('[data-retry]')) { e.preventDefault(); for (const k in MEM) if (k !== 'surahs') delete MEM[k]; render(true); return; }
     const bk = e.target.closest('[data-back]');
     if (bk) { e.preventDefault(); if (hist.length >= 2) history.back(); else { navDir = 'back'; location.replace(bk.getAttribute('href')); } return; }

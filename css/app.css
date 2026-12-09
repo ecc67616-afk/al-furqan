@@ -381,3 +381,26 @@ body[data-th=white] .ckgood{color:#1E9A4E}
 @keyframes ckPulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.25);opacity:0}}
 .ckst{font-size:13.5px;text-align:center;min-height:20px}
 @media (max-height:720px){.homeSpacer{min-height:6px}.chkban{padding:7px 12px;margin-bottom:9px}.chkban .muted{display:none}.chkban .mic{width:34px;height:34px}}
+.cktxt .w.read{color:var(--text);opacity:.95}
+.cktxt .w.pend{opacity:.85}
+.cktxt .w.near{color:#E0A526;background:rgba(224,165,38,.16)}
+.cktxt .w.flash{outline:2px solid var(--gold);outline-offset:3px}
+.ckmic.on::before{content:'';position:absolute;inset:-14px;border-radius:50%;background:rgba(232,60,70,.18);transform:scale(calc(.85 + var(--lv,0) * .45));transition:transform .12s}
+.ckerr{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:9px 11px;border-radius:14px;background:var(--chip);margin-top:7px;font-size:13.5px;line-height:1.45}
+.ckerr .qr{font-size:21px;flex:none;line-height:1.3}
+.ckerr.j{box-shadow:inset 3px 0 0 #D7343F}.ckerr.k{box-shadow:inset 3px 0 0 #E0A526}
+.ckerr.j .qr{color:#E2535D}.ckerr.k .qr{color:#E0A526}
+.rpt{border-radius:50%;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:var(--chip);border:1px solid var(--line);color:var(--text);line-height:1}
+.rpt b{font-size:10.5px;font-weight:800;margin-top:1px}
+.rpt.on{background:linear-gradient(145deg,#F6D27A,#C99A3E);color:#1a1208;border-color:transparent}
+.mfab .rpt{box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.search .vmic{margin-left:auto;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--chip);flex:none}
+.jump{box-shadow:0 0 0 2px var(--gold),0 0 24px rgba(243,199,102,.35)!important;border-radius:12px;transition:box-shadow .4s}
+/* уроки таджвида */
+.tjring{flex:none;display:flex}
+.tjbody{padding:16px 16px 6px}.tjbody p{margin:0 0 10px;line-height:1.55;font-size:14.5px}
+mark.tjw{background:rgba(243,199,102,.22);color:var(--gold);border-radius:8px;padding:0 4px;box-shadow:0 0 0 1px rgba(243,199,102,.45)}
+.tjnote{font-size:13.5px;margin-top:8px;color:var(--text);opacity:.85;line-height:1.45}
+.tjq{padding:16px}
+.tjq .opt{width:100%;text-align:left;padding:13px 14px;border-radius:14px;font-size:14.5px}
+.arin{font-family:var(--qf,"Scheherazade New"),"Amiri",serif;font-size:1.25em;line-height:1;unicode-bidi:isolate;direction:rtl}

@@ -255,7 +255,7 @@ body[data-th=white] .toast{color:var(--text)}
 .mpage .seg{border-radius:0;padding:0;box-shadow:none!important;background:none!important;transition:color .25s,text-shadow .25s}
 .mpage .seg.cur{color:var(--gold);text-shadow:0 0 14px var(--hlbg)}
 .mpage .am{font-size:.8em}
-.mpage .bism{font-size:calc(var(--qs,28px) - 2px);line-height:2}
+.mpage .bism{font-size:calc(var(--qs,28px) - 2px);line-height:var(--mlh,2)}
 .shead span{font-family:'Scheherazade New',Amiri,serif;font-size:21px}
 .pgpill{font-variant-numeric:tabular-nums;font-weight:700;font-size:13px;padding:7px 12px;white-space:nowrap}
 /* имена Аллаха */
@@ -340,3 +340,6 @@ html.lw body.home:not([data-th]) #dim{background:linear-gradient(180deg,rgba(0,0
 body[data-th=white] .cb.big{background:var(--acc);color:#fff}
 body[data-th=white] .cb.green{background:linear-gradient(145deg,#2f9e5c,#1f7a45);color:#fff}
 body[data-th=white] .cb.on{background:linear-gradient(145deg,#F6E2B4,#C9974A);color:#2a1606}
+.mtxt.mfillx{text-align-last:justify}
+.mtxt.mfillx .bism,.mtxt.mfillx .shead{text-align-last:center}
+.mtxt .am{line-height:0}

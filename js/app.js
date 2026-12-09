@@ -353,9 +353,9 @@
     const { n, ayahs, head } = mState;
     const keep = $('[data-ai].cur') ? +$('[data-ai].cur').dataset.ai : null;
     const W = mp.clientWidth - 36, H = mp.clientHeight - 12 - 8;
-    const qs = S.qs || 28, lines = Math.max(6, Math.floor(H / (qs * 2.05))), lh = Math.floor((H - 12) / lines * 100) / 100;
+    const qs = S.qs || 28, HU = H - 22; let lines = Math.max(6, Math.round(HU / (qs * 2.05))); if (HU / lines < qs * 1.92) lines = Math.max(6, Math.floor(HU / (qs * 2.05))); const lh = Math.floor(HU / lines * 100) / 100;
     mp.style.setProperty('--mlh', lh + 'px');
-    const meas = document.createElement('div'); meas.className = 'mtxt qr mmeas'; meas.style.width = W + 'px'; meas.style.setProperty('--mlh', lh + 'px'); document.body.appendChild(meas);
+    const mbox = document.createElement('div'); mbox.className = 'mpage mmeas'; mbox.style.cssText = 'height:auto;padding:0;width:' + W + 'px'; const meas = document.createElement('div'); meas.className = 'mtxt qr'; meas.lang = 'ar'; meas.style.setProperty('--mlh', lh + 'px'); mbox.appendChild(meas); mp.appendChild(mbox);
     const fits = h => { meas.innerHTML = h; return meas.scrollHeight <= H; };
     const seg = (a, i, w, last) => `<span class="seg" data-s="${n}" data-ai="${i}">${esc(w)}${last ? `\u00A0<span class="am">﴿${AR_DIG(a.n)}﴾</span>` : ''}</span>`;
     const scr = []; let pre = head, cur = '', pg = null;
@@ -376,11 +376,11 @@
     });
     const end = `<div class="mend">${n < 114 ? `<a class="btn gold press" data-rep href="#/surah/${n + 1}">Следующая сура ›</a>` : ''}${n > 1 ? `<a class="btn g press" data-rep href="#/surah/${n - 1}">‹ Предыдущая</a>` : ''}</div>`;
     if (fits(pre + cur + end)) cur += end; else { flush(); cur = end; }
-    flush(); meas.remove();
+    flush(); mbox.remove();
     mp.innerHTML = scr.map(x => `<div class="mpage" data-pg="${x.p}"><div class="mtxt qr" lang="ar">${x.h}</div></div>`).join('');
     const HH = mp.clientHeight - 20; const pgs = $$('.mpage', mp);
-    pgs.forEach((p, i) => { if (i === pgs.length - 1) return; const t = p.querySelector('.mtxt'); const sh = t.querySelector('.shead'); const hh = sh ? sh.offsetHeight + (parseFloat(getComputedStyle(sh).marginTop) || 0) + (parseFloat(getComputedStyle(sh).marginBottom) || 0) : 0;
-      const extra = HH - 8 - t.scrollHeight, k = Math.round((t.scrollHeight - hh) / lh); if (extra > 3 && k > 2 && extra < lh * 1.6) t.style.setProperty('--mlh', (lh + extra / k).toFixed(2) + 'px'); });
+    pgs.forEach((p, i) => { const t = p.querySelector('.mtxt'); if (i < pgs.length - 1 && !t.querySelector('[data-ai="' + (ayahs.length - 1) + '"] .am')) t.classList.add('mfillx'); const sh = t.querySelector('.shead'); if (!sh || i === pgs.length - 1) return;
+      const extra = HH - 8 - t.scrollHeight; if (extra > 2) { sh.style.paddingTop = (extra / 2).toFixed(1) + 'px'; sh.style.paddingBottom = (extra / 2).toFixed(1) + 'px'; } });
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > .6) { const el = $('#pgi'); if (el) el.textContent = e.target.dataset.pg + ' / 604'; } }), { root: mp, threshold: [.6] });
     $$('.mpage', mp).forEach(p => io.observe(p));
     $$('[data-ai]', mp).forEach(el => el.addEventListener('click', () => playAyahs(n, ayahs, +el.dataset.ai)));
@@ -722,7 +722,7 @@
   };
 
   V.about = () => `${top('О приложении', '#/more')}<div class="gd" style="padding:18px;line-height:1.6;font-size:14px">
-    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.7</div></div>
+    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.8</div></div>
     <b>Текст Корана:</b> «Усмани», через открытый сервис alquran.cloud (Tanzil).<br>
     <b>Перевод смыслов:</b> Эльмир Кулиев.<br>
     <b>Аудио:</b> суры — mp3quran.net, Умар Сильдинский — Way2Quran (way2quran.com), аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>

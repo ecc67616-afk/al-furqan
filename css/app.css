@@ -343,3 +343,8 @@ body[data-th=white] .cb.on{background:linear-gradient(145deg,#F6E2B4,#C9974A);co
 .mtxt.mfillx{text-align-last:justify}
 .mtxt.mfillx .bism,.mtxt.mfillx .shead{text-align-last:center}
 .mtxt .am{line-height:0}
+/* v1.9: викторина — карточка целиком зелёная/красная во всех темах */
+body .opt.g.ok,body[data-th] .opt.g.ok{background:linear-gradient(145deg,#2fae64,#1d7f45)!important;border-color:#7be3a4!important;color:#fff!important;box-shadow:0 8px 22px rgba(40,160,90,.35)!important}
+body .opt.g.bad,body[data-th] .opt.g.bad{background:linear-gradient(145deg,#e0414c,#a8121f)!important;border-color:#ff9a9a!important;color:#fff!important;box-shadow:0 8px 22px rgba(200,30,45,.35)!important;animation:optShake .38s ease}
+.opt.ok span,.opt.bad span{font-size:20px;font-weight:700;color:#fff}
+@keyframes optShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}

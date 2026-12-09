@@ -17,6 +17,7 @@
   const S = Object.assign({ wall: 'w6', city: AF.CITIES[0], method: 'UmmAlQura', madhab: 'Shafi', reciter: 'afs', lastSurah: 1, theme: 'glass', mtheme: 'same', hijri: false, zkRec: 'afs', qs: 28, qf: 'sch', azs: 1, aztr: true, azru: true }, store.get('settings', {}));
   const saveS = () => store.set('settings', S);
   const QF = { sch: "'Scheherazade New'", amq: "'Amiri Quran'" };
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   function applyQ() { const r = document.documentElement.style; r.setProperty('--qs', (S.qs || 28) + 'px'); r.setProperty('--qf', QF[S.qf] || QF.sch); }
   applyQ();
   /* запрет масштабирования щипком и двойным касанием */
@@ -530,8 +531,8 @@
     $('[data-znext]').onclick = () => { if (idx < N - 1) goK(idx + 1); else if (hist.length >= 2) history.back(); else location.replace('#/azkar'); };
     $('#cnt').onclick = () => {
       const it = c.items[idx];
-      if (cnt >= it.n) { if (navigator.vibrate) navigator.vibrate(8); return; }
-      cnt++; setAzProg(id, idx, cnt); if (navigator.vibrate) navigator.vibrate(cnt >= it.n ? [35, 70, 35] : 28); upd(true);
+      if (cnt >= it.n) { buzz(15); return; }
+      cnt++; setAzProg(id, idx, cnt); buzz(cnt >= it.n ? [45, 70, 45] : 35); upd(true);
       if (cnt >= it.n && idx < N - 1) { const at = idx; setTimeout(() => { if (idx === at && $('#azc') === car) goK(at + 1); }, 650); }
     };
     $('[data-reset]').onclick = () => { cnt = 0; setAzProg(id, idx, 0); upd(false); };
@@ -660,7 +661,7 @@
       $$('[data-k]').forEach(b => b.onclick = () => {
         if (QZ.lock) return; QZ.lock = true; const o = q.opts[+b.dataset.k];
         if (o.ok) { QZ.score++; b.classList.add('ok'); b.lastChild.innerHTML = '✓'; } else { b.classList.add('bad'); b.lastChild.innerHTML = '✕'; const okb = $$('[data-k]').find(x => q.opts[+x.dataset.k].ok); okb.classList.add('ok'); okb.lastChild.innerHTML = '✓'; }
-        if (navigator.vibrate) navigator.vibrate(o.ok ? 15 : [40, 40, 40]);
+        buzz(o.ok ? 20 : [70, 50, 70]);
         setTimeout(() => { QZ.lock = false; QZ.i++; draw(); }, 1100);
       });
     };
@@ -722,7 +723,7 @@
   };
 
   V.about = () => `${top('О приложении', '#/more')}<div class="gd" style="padding:18px;line-height:1.6;font-size:14px">
-    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.8</div></div>
+    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.9</div></div>
     <b>Текст Корана:</b> «Усмани», через открытый сервис alquran.cloud (Tanzil).<br>
     <b>Перевод смыслов:</b> Эльмир Кулиев.<br>
     <b>Аудио:</b> суры — mp3quran.net, Умар Сильдинский — Way2Quran (way2quran.com), аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>

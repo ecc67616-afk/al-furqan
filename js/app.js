@@ -156,8 +156,10 @@
     updPlayers();
   }
   const recById = id => AF.RECITERS.find(r => r.id === id) || AF.RECITERS[0];
+  const hasSurah = (r, n) => !(r.miss && r.miss.includes(n));
   function playSurah(n, recId) {
-    const r = recById(recId || S.reciter); S.reciter = r.id; S.lastSurah = n; saveS();
+    const r = recById(recId || S.reciter);
+    if (!hasSurah(r, n)) { toast('У чтеца ' + r.ru + ' нет записи этой суры'); return; } S.reciter = r.id; S.lastSurah = n; saveS();
     Object.assign(P, { mode: 'surah', reciter: r, surah: n, ayahs: null, ayahIdx: -1 });
     audio.src = r.server + pad3(n) + '.mp3'; audio.playbackRate = P.rate; audio.play().catch(() => toast('Не удалось воспроизвести'));
     mediaMeta(); updPlayers();
@@ -200,13 +202,13 @@
   function step(d) {
     if (P.mode === 'zk' || P.mode === 'zki') return;
     if (P.mode === 'ayah' && P.ayahs) { const i = P.ayahIdx + d; if (i >= 0 && i < P.ayahs.length) playAyahs(P.surah, P.ayahs, i); return; }
-    const n = (P.surah || S.lastSurah || 1) + d; if (n >= 1 && n <= 114) playSurah(n);
+    let n = (P.surah || S.lastSurah || 1) + d; while (n >= 1 && n <= 114 && !hasSurah(curRec(), n)) n += d; if (n >= 1 && n <= 114) playSurah(n);
   }
   audio.addEventListener('ended', () => {
     if (P.mode === 'ayah' && P.ayahs) { if (P.ayahIdx + 1 < P.ayahs.length) playAyahs(P.surah, P.ayahs, P.ayahIdx + 1); else { P.ayahIdx = -1; hlAyah(); updPlayers(); } return; }
     if (P.mode === 'zk') { updPlayers(); return; }
     if (P.mode === 'zki') { if (P.queue && P.qi + 1 < P.queue.length) { P.qi++; audio.src = P.queue[P.qi]; audio.play().catch(() => {}); } else updPlayers(); return; }
-    if (P.repeat) { audio.currentTime = 0; audio.play(); } else if (P.surah < 114) playSurah(P.surah + 1);
+    if (P.repeat) { audio.currentTime = 0; audio.play(); } else if (P.surah < 114) { let m = P.surah + 1; while (m <= 114 && !hasSurah(P.reciter, m)) m++; if (m <= 114) playSurah(m, P.reciter.id); }
   });
   ['play', 'pause'].forEach(e => audio.addEventListener(e, updPlayers));
   audio.addEventListener('timeupdate', updProg);
@@ -396,7 +398,7 @@
   V.reciter = (id) => {
     const r = recById(id);
     return `${top('Чтец', '#/listen')}<div class="a" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px">
-      <div style="border-radius:50%;box-shadow:0 0 40px rgba(243,199,102,.35)">${mono(r, 104)}</div><div class="sh" style="font-size:21px;font-weight:700;margin-top:4px">${esc(r.ru)}</div><div class="ar goldtxt" style="font-size:20px;font-weight:700">${esc(r.ar)}</div><div class="muted" style="font-size:12px">Чтение по Хафсу от Асыма · 114 сур</div></div>
+      <div style="border-radius:50%;box-shadow:0 0 40px rgba(243,199,102,.35)">${mono(r, 104)}</div><div class="sh" style="font-size:21px;font-weight:700;margin-top:4px">${esc(r.ru)}</div><div class="ar goldtxt" style="font-size:20px;font-weight:700">${esc(r.ar)}</div><div class="muted" style="font-size:12px">Чтение по Хафсу от Асыма · ${114 - (r.miss ? r.miss.length : 0)} сур</div>${r.credit ? `<a class="muted" style="font-size:12px;text-decoration:underline" href="${r.credit.u}" target="_blank" rel="noopener">Аудио: ${esc(r.credit.t)}</a>` : ''}</div>
       <div class="row" style="margin:14px 0 10px"><button class="btn gold press grow" data-playall>${F(PLAY, 16, '#2a1606')}Слушать всё</button></div>
       <div id="rl" class="stack" style="gap:8px"><div class="spin"></div></div>`;
   };
@@ -405,7 +407,7 @@
     $('[data-playall]').onclick = () => { playSurah(1, r.id); location.hash = '#/player'; };
     try {
       const list = await surahList();
-      $('#rl').innerHTML = list.map(s => `<button class="g li press" style="text-align:left;width:100%" data-ps="${s.number}">${medal(s.number, 34)}<div class="grow"><div class="tt" style="font-size:14.5px">${esc(s.englishName)}</div><div class="st">${AF.SURA_RU[s.number - 1]}</div></div><span class="ar" style="font-size:19px;color:var(--gold)">${esc(s.name.replace('سُورَةُ ', ''))}</span></button>`).join('');
+      $('#rl').innerHTML = list.map(s => `<button class="g li press" style="text-align:left;width:100%;${hasSurah(r, s.number) ? '' : 'opacity:.4'}" data-ps="${s.number}">${medal(s.number, 34)}<div class="grow"><div class="tt" style="font-size:14.5px">${esc(s.englishName)}</div><div class="st">${AF.SURA_RU[s.number - 1]}</div></div><span class="ar" style="font-size:19px;color:var(--gold)">${esc(s.name.replace('سُورَةُ ', ''))}</span></button>`).join('');
       $$('[data-ps]').forEach(b => b.onclick = () => { playSurah(+b.dataset.ps, r.id); location.hash = '#/player'; });
     } catch (e) { $('#rl').innerHTML = errBox(); }
   };
@@ -423,7 +425,7 @@
         ${P.mode === 'ayah' ? `<div class="badge gold" style="font-size:13px;padding:6px 14px;margin-top:4px" data-aylabel></div>` : ''}</div>
       <div style="flex:1;min-height:24px"></div>
       <div class="stack" style="gap:16px">
-        <button data-pickrec class="g press" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 12px;border-radius:24px"><span data-recav="68" data-rid="${r.id}">${mono(r, 68)}</span><div class="grow"><div style="font-size:18px;font-weight:700" data-prec>${esc(r.ru)}</div><div class="ar" style="font-size:17px;color:var(--gold);text-align:left" data-recar>${esc(r.ar)}</div><div class="muted" style="font-size:12px;margin-top:2px">Нажмите, чтобы сменить чтеца</div></div>${I('<path d="M7 9l5 5 5-5"/>', 22, 2)}</button>
+        <button data-pickrec class="g press" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 12px;border-radius:24px"><span data-recav="68" data-rid="${r.id}">${mono(r, 68)}</span><div class="grow"><div style="font-size:18px;font-weight:700" data-prec>${esc(r.ru)}</div><div class="ar" style="font-size:17px;color:var(--gold);text-align:left" data-recar>${esc(r.ar)}</div><div class="muted" style="font-size:12px;margin-top:2px">Нажмите, чтобы сменить чтеца</div>${r.credit ? `<div class="muted" style="font-size:11px;margin-top:2px">Аудио: ${esc(r.credit.t)}</div>` : ''}</div>${I('<path d="M7 9l5 5 5-5"/>', 22, 2)}</button>
         <div><div class="prog" data-prog><i></i><b style="left:0"></b></div><div class="times"><span data-tcur>0:00</span><span data-tdur>0:00</span></div></div>
         <div class="ctl"><button class="cb press" data-act="prev" aria-label="Предыдущая сура">${F('M5 4h2.6v16H5zM20 4.6v14.8L8.6 12z', 24)}</button><button class="cb press" data-act="rew" aria-label="Назад 10 секунд">${F('M12 12l9 6V6zM2.5 12l9 6V6z', 24)}</button>
           <button class="cb big press" data-act="toggle" data-pp="32" aria-label="Играть"></button>
@@ -715,10 +717,10 @@
   };
 
   V.about = () => `${top('О приложении', '#/more')}<div class="gd" style="padding:18px;line-height:1.6;font-size:14px">
-    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.5</div></div>
+    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.6</div></div>
     <b>Текст Корана:</b> «Усмани», через открытый сервис alquran.cloud (Tanzil).<br>
     <b>Перевод смыслов:</b> Эльмир Кулиев.<br>
-    <b>Аудио:</b> суры — mp3quran.net, аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>
+    <b>Аудио:</b> суры — mp3quran.net, Умар Сильдинский — Way2Quran (way2quran.com), аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>
     <b>Шрифт Корана:</b> Scheherazade New (SIL, лицензия OFL).<br>
     <b>Имена Аллаха:</b> озвучка синтезом речи (голос Piper «kareem», арабский).<br>
     <b>Время намазов:</b> рассчитывается на телефоне по выбранному способу (библиотека Adhan).<br>

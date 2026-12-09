@@ -538,7 +538,7 @@
     }
     async function start() {
       try { audio.pause(); } catch (e) {} try { ck.au.pause(); } catch (e) {}
-      if (!AFTJ.ready() && !(await AFTJ.cached()) && !ck.okDl) { ck.okDl = true; setSt('Один раз нужно скачать модуль проверки (около 28 МБ). Нажмите микрофон ещё раз, чтобы скачать и начать'); return; }
+      if (!AFTJ.ready() && !(await AFTJ.cached()) && !ck.okDl) { ck.okDl = true; setSt('Один раз нужно скачать модуль проверки (около 20 МБ). Нажмите микрофон ещё раз, чтобы скачать и начать'); return; }
       if (!AFTJ.ready()) { mic.disabled = true; try { await AFTJ.loadModel(p => setSt('Загружаю модуль проверки: ' + Math.round(p * 100) + '%')); } catch (e) { mic.disabled = false; setSt('Не удалось загрузить модуль. Проверьте интернет и попробуйте снова'); return; } mic.disabled = false; if (ck.dead) return; }
       ck.parts = []; ck.res = null; ck.reach = -1; ck.endB = 0; ck.busy = Promise.resolve();
       try { ck.rec = await AFTJ.recorder(segment); } catch (e) { setSt(e && e.name === 'NotAllowedError' ? 'Разрешите доступ к микрофону для этого приложения' : 'Не удалось включить микрофон'); return; }
@@ -589,7 +589,7 @@
     }
     async function start() {
       try { audio.pause(); } catch (e) {}
-      if (!AFTJ.ready() && !(await AFTJ.cached()) && !ck.okDl) { ck.okDl = true; st('Один раз нужно скачать модуль распознавания (около 28 МБ). Нажмите микрофон ещё раз'); return; }
+      if (!AFTJ.ready() && !(await AFTJ.cached()) && !ck.okDl) { ck.okDl = true; st('Один раз нужно скачать модуль распознавания (около 20 МБ). Нажмите микрофон ещё раз'); return; }
       if (!AFTJ.ready()) { mic.disabled = true; try { await AFTJ.loadModel(p => st('Загружаю модуль: ' + Math.round(p * 100) + '%')); } catch (e) { mic.disabled = false; st('Не удалось загрузить модуль. Проверьте интернет'); return; } mic.disabled = false; if (ck.dead) return; }
       $('#fdr').innerHTML = '';
       try { ck.rec = await AFTJ.recorder(() => { if (ck.on && ck.rec.seconds() > 2.5) finish(); }); } catch (e) { st(e && e.name === 'NotAllowedError' ? 'Разрешите доступ к микрофону для этого приложения' : 'Не удалось включить микрофон'); return; }

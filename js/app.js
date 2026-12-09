@@ -781,7 +781,7 @@
   });
   window.addEventListener('hashchange', render);
   applyWall(); render();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') { const had = !!navigator.serviceWorker.controller; let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !rl) { rl = true; location.reload(); } }); navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(() => {}); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && (location.hash === '' || location.hash === '#/')) render(true); });
   let rsT, lastW = window.innerWidth, lastH = window.innerHeight; window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if ($('#mp') && (Math.abs(window.innerWidth - lastW) > 30 || Math.abs(window.innerHeight - lastH) > 120)) paginate(); lastW = window.innerWidth; lastH = window.innerHeight; }, 250); });
 })();

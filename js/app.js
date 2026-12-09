@@ -124,6 +124,15 @@
 
   /* ---------- аудио ---------- */
   const audio = new Audio(); audio.preload = 'none';
+  // запуск с защитой: прерывание старого запуска при быстром переключении — не ошибка; настоящий сбой — одна повторная попытка
+  function safePlay() {
+    const src = audio.src;
+    return audio.play().catch(e => {
+      if (e && e.name === 'AbortError') return;
+      if (e && e.name === 'NotAllowedError') { updPlayers(); return; }
+      setTimeout(() => { if (audio.src !== src || !audio.paused) return; audio.load(); audio.play().catch(e2 => { if (!e2 || e2.name !== 'AbortError') toast('Не удалось воспроизвести, проверьте интернет'); }); }, 800);
+    });
+  }
   const P = { mode: null, reciter: null, surah: null, ayahs: null, ayahIdx: -1, repeat: false, rate: 1, zk: null };
   const ZK_BASE = 'https://archive.org/download/makkah-live.-net-athkar-01/MakkahLive.Net_athkar_';
   const ZK_REC = [{ id: 'afs', ru: 'Мишари аль-Афаси', f: { morning: '03', evening: '04', sleep: '11' } }, { id: 'fab', ru: 'Фарес Аббад', f: { morning: '05', evening: '06' } }, { id: 'jbr', ru: 'Мухаммад Джибриль', f: { morning: '07', evening: '08' } }];
@@ -135,7 +144,7 @@
     const u = zkFile(cat); if (!u) return;
     if (P.mode === 'zk' && P.zk === cat) { toggle(); return; }
     Object.assign(P, { mode: 'zk', zk: cat, ayahs: null, ayahIdx: -1 });
-    audio.src = u; audio.playbackRate = 1; audio.play().catch(() => toast('Не удалось воспроизвести'));
+    audio.src = u; audio.playbackRate = 1; safePlay();
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: ZK_T[cat], artist: zkRecFor(cat).ru, album: 'Al-Furqan', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
     updPlayers();
   }
@@ -154,7 +163,7 @@
     if (P.mode === 'zki' && P.zk === key) { audio.paused ? audio.play() : audio.pause(); return; }
     const q = zkItemUrls(cat, k); if (!q.length) return toast('Для этого поминания нет озвучки');
     Object.assign(P, { mode: 'zki', zk: key, queue: q, qi: 0, ayahs: null, ayahIdx: -1 });
-    audio.src = q[0]; audio.playbackRate = 1; audio.play().catch(() => toast('Не удалось воспроизвести'));
+    audio.src = q[0]; audio.playbackRate = 1; safePlay();
     updPlayers();
   }
   const recById = id => AF.RECITERS.find(r => r.id === id) || AF.RECITERS[0];
@@ -163,15 +172,17 @@
     const r = recById(recId || S.reciter);
     if (!hasSurah(r, n)) { toast('У чтеца ' + r.ru + ' нет записи этой суры'); return; } S.reciter = r.id; S.lastSurah = n; saveS();
     Object.assign(P, { mode: 'surah', reciter: r, surah: n, ayahs: null, ayahIdx: -1 });
-    audio.src = sUrl(r, n); audio.playbackRate = P.rate; audio.play().catch(() => toast('Не удалось воспроизвести'));
+    audio.src = sUrl(r, n); audio.playbackRate = P.rate; safePlay();
     mediaMeta(); updPlayers();
+    if (/^#\/player/.test(location.hash)) render(true);
   }
   const curRec = () => P.reciter || recById(S.reciter);
+  const wholeTold = {};
   function playAyahs(n, ayahs, idx) {
     const r = recById(S.reciter);
-    if (!r.ea) { if (!(P.mode === 'surah' && P.surah === n && P.reciter && P.reciter.id === r.id)) { playSurah(n, r.id); toast('У этого чтеца есть только запись всей суры, без подсветки аятов'); } else if (audio.paused) audio.play(); return; }
+    if (!r.ea) { if (!(P.mode === 'surah' && P.surah === n && P.reciter && P.reciter.id === r.id)) { playSurah(n, r.id); if (!wholeTold[r.id]) { wholeTold[r.id] = 1; toast(r.ru + ' читает суру целиком: включил её с начала'); } } else if (audio.paused) audio.play(); return; }
     Object.assign(P, { mode: 'ayah', reciter: r, surah: n, ayahs, ayahIdx: idx });
-    audio.src = AYAH_AUDIO(r, n, ayahs[idx].n); audio.playbackRate = P.rate; audio.play().catch(() => toast('Не удалось воспроизвести'));
+    audio.src = AYAH_AUDIO(r, n, ayahs[idx].n); audio.playbackRate = P.rate; safePlay();
     mediaMeta(); updPlayers(); hlAyah();
   }
   function changeReciter(id) {
@@ -217,7 +228,8 @@
   let stallT = 0;
   audio.addEventListener('waiting', () => { if (P.mode === 'zk') toast('Аудио загружается…'); });
   audio.addEventListener('stalled', () => { if (P.mode !== 'zk' || audio.paused || Date.now() - stallT < 15000) return; stallT = Date.now(); const t = audio.currentTime; audio.load(); audio.currentTime = t; audio.play().catch(() => {}); });
-  audio.addEventListener('error', () => { if (audio.src) toast('Аудио недоступно, проверьте интернет'); });
+  let errSrc = '';
+  audio.addEventListener('error', () => { if (!audio.src) return; if (errSrc !== audio.src) { errSrc = audio.src; setTimeout(() => { if (errSrc === audio.src) { audio.load(); audio.play().catch(() => {}); } }, 800); return; } toast('Аудио недоступно, проверьте интернет'); });
   function mediaMeta() {
     if (!('mediaSession' in navigator) || !P.surah) return;
     const sn = (store.get('c.surahs') || [])[P.surah - 1];
@@ -603,7 +615,7 @@
         <div class="dim" style="font-size:12px;margin-top:10px">Перевод смыслов: Э. Кулиев</div></div>
         <div class="row" style="justify-content:center;gap:18px;margin-top:16px"><button class="cb sm press" data-a="play" aria-label="Слушать">${F(PLAY, 22)}</button><button class="cb sm press ${fav ? 'on' : ''}" data-a="fav" aria-label="В избранное">${I(IC.bm, 22, 2)}</button><button class="cb sm press" data-a="share" aria-label="Поделиться">${I(IC.share, 22, 2)}</button></div>
         <div class="row" style="gap:10px;margin-top:16px"><a class="btn g press" style="flex:1" href="#/surah/${sn.number}">Открыть суру</a><button class="btn gold press" style="flex:1" data-a="next">Другой аят</button></div>`;
-      $('[data-a=play]').onclick = () => { audio.src = AYAH_AUDIO(a.number); P.mode = null; audio.play().catch(() => toast('Не удалось воспроизвести')); };
+      $('[data-a=play]').onclick = () => { audio.src = AYAH_AUDIO(a.number); P.mode = null; safePlay(); };
       $('[data-a=share]').onclick = () => shareAyah(txt, r.text, sn.englishName + ', ' + ref);
       $('[data-a=next]').onclick = () => { ayahShift++; navDir = 'fwd'; render(); };
       $('[data-a=fav]').onclick = e => { let f = store.get('favs', []); if (f.some(x => x.ref === ref)) { f = f.filter(x => x.ref !== ref); toast('Убрано из избранного'); } else { f.unshift({ ref, ar: txt, ru: r.text, name: sn.englishName }); toast('Добавлено в избранное'); } store.set('favs', f); e.currentTarget.classList.toggle('on'); };
@@ -724,7 +736,7 @@
   };
 
   V.about = () => `${top('О приложении', '#/more')}<div class="gd" style="padding:18px;line-height:1.6;font-size:14px">
-    <div style="text-align:center;margin-bottom:10px"><img src="img/${S.theme==='white'?'mark-ink':'mark'}.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.10</div></div>
+    <div style="text-align:center;margin-bottom:10px"><img src="img/${S.theme==='white'?'mark-ink':'mark'}.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.11</div></div>
     <b>Текст Корана:</b> «Усмани», через открытый сервис alquran.cloud (Tanzil).<br>
     <b>Перевод смыслов:</b> Эльмир Кулиев.<br>
     <b>Аудио:</b> суры — mp3quran.net, Умар Сильдинский, Юсуф ас-Сакир и Мухаммад аль-Люхайдан — Way2Quran (way2quran.com), аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>

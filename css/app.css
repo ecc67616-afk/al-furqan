@@ -306,11 +306,11 @@ body[data-th] .mfull{background:none}
 .mbar{display:flex;align-items:center;gap:10px;padding:0 14px 4px;max-width:560px;width:100%;margin:0 auto;box-sizing:border-box}
 .mfull .mpages{flex:1;min-height:0;display:flex;gap:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;direction:rtl;margin:0 auto;padding:0;width:100%;max-width:560px;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x}
 .mfull .mpage{flex:0 0 100%;height:100%;box-sizing:border-box;padding:12px 18px 8px;background:none!important;border:0!important;box-shadow:none!important;border-radius:0;scroll-snap-align:center;scroll-snap-stop:always;overflow:hidden;display:block}
-.mtxt{font-size:var(--qs,28px);line-height:2.05;text-align:justify;direction:rtl;color:var(--text)}
+.mtxt{font-size:var(--qs,28px);line-height:var(--mlh,2.05);text-align:justify;direction:rtl;color:var(--text)}
 .mtxt .seg{cursor:pointer;transition:color .25s,text-shadow .25s}
 .mtxt .seg.cur{color:var(--gold);text-shadow:0 0 14px var(--hlbg)}
 .mtxt .am{font-size:.8em;color:var(--gold)}
-.mtxt .bism{font-size:calc(var(--qs,28px) - 2px);line-height:2}
+.mtxt .bism{font-size:calc(var(--qs,28px) - 2px);line-height:var(--mlh,2)}
 .mmeas{position:absolute;left:-9999px;top:0;visibility:hidden}
 .mend{display:flex;flex-direction:column;gap:10px;margin-top:16px;direction:ltr;line-height:normal;font-family:Manrope,system-ui,sans-serif}
 .mfab{display:flex;align-items:center;gap:12px;padding:6px 16px 0;direction:ltr;max-width:560px;width:100%;margin:0 auto;box-sizing:border-box}
@@ -335,3 +335,8 @@ body[data-th=red] .sheet{background:#160609}body[data-th=graphite] .sheet{backgr
 /* светлые обои: карточки темнее, текст читается */
 html.lw body.home:not([data-th]) .g{background:rgba(22,15,10,.5)}
 html.lw body.home:not([data-th]) #dim{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.18) 22%,rgba(0,0,0,.28) 42%,rgba(20,10,4,.5) 72%,rgba(12,6,3,.7) 100%)}
+
+/* v1.7: светлая тема — кнопки плеера */
+body[data-th=white] .cb.big{background:var(--acc);color:#fff}
+body[data-th=white] .cb.green{background:linear-gradient(145deg,#2f9e5c,#1f7a45);color:#fff}
+body[data-th=white] .cb.on{background:linear-gradient(145deg,#F6E2B4,#C9974A);color:#2a1606}

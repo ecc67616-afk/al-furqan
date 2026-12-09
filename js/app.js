@@ -724,10 +724,10 @@
   };
 
   V.about = () => `${top('О приложении', '#/more')}<div class="gd" style="padding:18px;line-height:1.6;font-size:14px">
-    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.9</div></div>
+    <div style="text-align:center;margin-bottom:10px"><img src="img/${S.theme==='white'?'mark-ink':'mark'}.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.10</div></div>
     <b>Текст Корана:</b> «Усмани», через открытый сервис alquran.cloud (Tanzil).<br>
     <b>Перевод смыслов:</b> Эльмир Кулиев.<br>
-    <b>Аудио:</b> суры — mp3quran.net, Умар Сильдинский и Юсуф ас-Сакир — Way2Quran (way2quran.com), аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>
+    <b>Аудио:</b> суры — mp3quran.net, Умар Сильдинский, Юсуф ас-Сакир и Мухаммад аль-Люхайдан — Way2Quran (way2quran.com), аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>
     <b>Шрифт Корана:</b> Scheherazade New (SIL, лицензия OFL).<br>
     <b>Имена Аллаха:</b> озвучка синтезом речи (голос Piper «kareem», арабский).<br>
     <b>Время намазов:</b> рассчитывается на телефоне по выбранному способу (библиотека Adhan).<br>

@@ -10,7 +10,7 @@ AF.RECITERS = [
   {id:'mhr', ea:'Maher_AlMuaiqly_64kbps', ru:'Махер аль-Муайкли', ar:'ماهر المعيقلي', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/'},
   {id:'dsr', ea:'Yasser_Ad-Dussary_128kbps', ru:'Ясир ад-Даусари', ar:'ياسر الدوسري', l:'ي', photo:1, server:'https://cdn.mp3quran.net/audio/yasser-dosari/r1/'},
   {id:'shr', ea:'Saood_ash-Shuraym_128kbps', ru:'Сауд аш-Шурейм', ar:'سعود الشريم', l:'س', photo:1, server:'https://cdn.mp3quran.net/audio/saud-shuraim/r1/'},
-  {id:'lhd', ru:'Мухаммад аль-Люхайдан', ar:'محمد اللحيدان', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/'},
+  {id:'lhd', ru:'Мухаммад аль-Люхайдан', ar:'محمد اللحيدان', l:'م', photo:1, server:'https://media.way2quran.com/mohamed-ellhidan/hafs-an-asim/', credit:{t:'Mohamed Ellhidan — Way2Quran', u:'https://way2quran.com/ar/reciters/mohamed-ellhidan'}},
   {id:'bst', ea:'Abdul_Basit_Murattal_192kbps', ru:'Абдуль-Басит', ar:'عبد الباسط عبد الصمد', l:'ع', photo:1, server:'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/'},
   {id:'qtm', ea:'Nasser_Alqatami_128kbps', ru:'Насыр аль-Катами', ar:'ناصر القطامي', l:'ن', photo:1, server:'https://cdn.mp3quran.net/audio/nasser-qatami/r1/'},
   {id:'ajm', ea:'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', ru:'Ахмад аль-Аджми', ar:'أحمد العجمي', l:'أ', photo:1, server:'https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/'},

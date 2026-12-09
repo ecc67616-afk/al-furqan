@@ -349,3 +349,35 @@ body .opt.g.bad,body[data-th] .opt.g.bad{background:linear-gradient(145deg,#e041
 .opt.ok span,.opt.bad span{font-size:20px;font-weight:700;color:#fff}
 @keyframes optShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 .dial .rose{color:var(--text)}
+#mp .mpage{content-visibility:auto;contain-intrinsic-size:auto 360px auto var(--mph,560px)}
+/* «Проверь себя» */
+.chkban{display:flex;align-items:center;gap:12px;padding:11px 14px;margin-bottom:11px;border-radius:20px}
+.chkban .mic{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#F6D27A,#C99A3E);box-shadow:0 4px 14px rgba(201,154,62,.45)}
+.chkban .grow{display:flex;flex-direction:column;min-width:0}.chkban b{font-size:15px;font-weight:700}.chkban .muted{font-size:12px;margin-top:1px}
+.chkset{padding:12px;border-radius:20px}
+.chkset select{width:100%;appearance:none;-webkit-appearance:none;background:var(--chip);color:var(--text);border:1px solid rgba(127,127,127,.25);border-radius:14px;padding:11px 12px;font:inherit;font-size:14.5px}
+.chkset select option{color:#1b1610;background:#fff}
+.chkset .chip{white-space:nowrap;padding:10px 14px;border-radius:14px;font-size:13.5px}
+.chkset .chip.on{background:linear-gradient(145deg,#F6D27A,#C99A3E);color:#1a1208;font-weight:700}
+.chkbox{margin-top:12px;padding:18px 16px;border-radius:22px;min-height:150px}
+.cktxt{font-size:calc(var(--qs,28px) * .95);line-height:2.15;text-align:center;word-spacing:2px}
+.cktxt .w{border-radius:8px;padding:0 2px;transition:color .25s,background .25s,filter .25s}
+.cktxt .w.ok{color:#3FBF6E}.cktxt .w.near{color:#E0A526;background:rgba(224,165,38,.14)}
+.cktxt .w.bad{color:#fff;background:#D7343F;box-shadow:0 0 0 2px #D7343F}
+.cktxt .w.miss{color:#E2535D;text-decoration:underline wavy #E2535D;text-underline-offset:9px}
+.cktxt .w.hid{filter:blur(9px);opacity:.55}
+.cktxt .am{color:var(--gold);font-size:.8em}
+body[data-th=white] .cktxt .w.ok{color:#1E9A4E}
+.ckres{margin-top:10px;text-align:center}
+.ckres:empty{display:none}
+.ckgood{font-weight:800;font-size:17px;color:#3FBF6E}
+body[data-th=white] .ckgood{color:#1E9A4E}
+.ckscore{font-size:15px}.ckscore b{font-size:20px;color:var(--gold)}
+.ckerr{font-size:13.5px;margin-top:6px;line-height:1.6}.ckerr .qr{font-size:20px;color:var(--gold)}
+.ckctl{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:16px}
+.ckmic{width:78px;height:78px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#F6D27A,#C99A3E);box-shadow:0 8px 24px rgba(201,154,62,.5);position:relative}
+.ckmic.on{background:linear-gradient(145deg,#F06A6A,#C3202E);box-shadow:0 8px 24px rgba(200,40,50,.5)}
+.ckmic.on::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(232,60,70,.6);animation:ckPulse 1.3s ease-out infinite}
+@keyframes ckPulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.25);opacity:0}}
+.ckst{font-size:13.5px;text-align:center;min-height:20px}
+@media (max-height:720px){.homeSpacer{min-height:6px}.chkban{padding:7px 12px;margin-bottom:9px}.chkban .muted{display:none}.chkban .mic{width:34px;height:34px}}

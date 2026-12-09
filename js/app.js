@@ -15,6 +15,8 @@
     set(k, v) { try { localStorage.setItem('af.' + k, JSON.stringify(v)); } catch (e) {} }
   };
   const S = Object.assign({ wall: 'w6', city: AF.CITIES[0], method: 'UmmAlQura', madhab: 'Shafi', reciter: 'afs', lastSurah: 1, theme: 'glass', mtheme: 'same', hijri: false, zkRec: 'afs', qs: 28, qf: 'sch', azs: 1, aztr: true, azru: true }, store.get('settings', {}));
+  if (!(S.lastSurah >= 1 && S.lastSurah <= 114)) S.lastSurah = 1;
+  if (!S.city || typeof S.city.lat !== 'number' || typeof S.city.lng !== 'number') S.city = AF.CITIES[0];
   const saveS = () => store.set('settings', S);
   const QF = { sch: "'Scheherazade New'", amq: "'Amiri Quran'" };
   function sUrl(r, n) { return r.server + (r.np ? n : pad3(n)) + '.mp3'; }
@@ -30,6 +32,7 @@
   const I = (p, s = 22, sw = 1.7, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const F = (d, s = 22, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true" style="color:${c}"><path d="${d}" fill="currentColor"/></svg>`;
   const IC = {
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     back: '<path d="M15 5l-7 7 7 7"/>', chev: '<path d="M9 5l7 7-7 7"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12h2.2M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M5.5 18.5l1.6-1.6M16.9 7.1l1.6-1.6"/>',
     moon: '<path d="M15 3.5a8.5 8.5 0 1 0 5.5 14 7 7 0 0 1-5.5-14z"/>',
@@ -83,12 +86,17 @@
     ['white', 'Светлая', 'linear-gradient(180deg,#F8F2E7,#EFE5D3)', '#C29447'], ['graphite', 'Графит', 'radial-gradient(100% 50% at 50% 0%,#5a3d18,#151413 70%)', '#F09A2E']];
 
   /* ---------- сеть с кэшем ---------- */
+  // тексты сур держим в памяти и в кэше service worker (af-api), а не в localStorage: оно маленькое (≈5 МБ), и при переполнении переставали бы сохраняться настройки
+  const MEM = {};
+  try { Object.keys(localStorage).forEach(k => { if (/^af\.c\.[sa]\d/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
   async function getJSON(url, key) {
-    const c = key && store.get('c.' + key);
-    if (c) return c;
+    if (key && MEM[key]) return MEM[key];
+    const small = key === 'surahs';
+    const c = small && store.get('c.' + key);
+    if (c) return (MEM[key] = c);
     const r = await fetch(url); if (!r.ok) throw new Error('net');
     const j = await r.json(); if (j.code !== 200) throw new Error('api');
-    if (key) store.set('c.' + key, j.data);
+    if (key) { MEM[key] = j.data; if (small) store.set('c.' + key, j.data); }
     return j.data;
   }
   const surahList = () => getJSON(API + 'surah', 'surahs');
@@ -100,7 +108,7 @@
     if (idx === 0 && surah !== 1 && surah !== 9 && t.startsWith('بِسْمِ')) { const w = t.split(' '); if (w.length > 4) t = w.slice(4).join(' '); }
     return t;
   }
-  const errBox = (msg = 'Нет соединения. Проверьте интернет и попробуйте снова.') => `<div class="gd a" style="padding:18px;text-align:center"><div style="font-weight:600">Не удалось загрузить</div><div class="muted" style="font-size:13.5px;margin-top:6px">${msg}</div><button class="btn gold press" style="width:100%;margin-top:14px" onclick="location.reload()">Повторить</button></div>`;
+  const errBox = (msg = 'Нет соединения. Проверьте интернет и попробуйте снова.') => `<div class="gd a" style="padding:18px;text-align:center"><div style="font-weight:600">Не удалось загрузить</div><div class="muted" style="font-size:13.5px;margin-top:6px">${msg}</div><button class="btn gold press" style="width:100%;margin-top:14px" data-retry>Повторить</button></div>`;
 
   /* ---------- намазы ---------- */
   const PR = [['fajr', 'Фаджр'], ['sunrise', 'Восход'], ['dhuhr', 'Зухр'], ['asr', 'Аср'], ['maghrib', 'Магриб'], ['isha', 'Иша']];
@@ -286,6 +294,7 @@
           <button class="rb press" data-act="prev" aria-label="Назад">${F('M5 4h2.6v16H5zM20 4.6v14.8L8.6 12z', 15)}</button>
           <button class="playb press" data-act="toggle" data-pp="20" aria-label="Играть"></button>
           <button class="rb press" data-act="next" aria-label="Вперёд">${F('M16.4 4H19v16h-2.6zM4 4.6v14.8L15.4 12z', 15)}</button></div>
+        <a href="#/check" class="g chkban press a d3"><span class="mic">${I(IC.mic, 22, 1.9, '#1a1208')}</span><span class="grow"><b class="sh">Проверь своё чтение</b><span class="muted">Читайте аят, приложение найдёт ошибки</span></span>${I(IC.chev, 18, 1.8, 'var(--dim)')}</a>
         <div class="tiles">${tiles}</div></div></div>`;
   };
   V.home.after = () => {
@@ -315,7 +324,8 @@
   let readMode = store.get('readMode', 'cards');
   V.surah = (n) => `<div id="sv"><div class="spin"></div></div>`;
   V.surah.after = async (n) => {
-    n = +n; S.lastSurah = n; saveS();
+    n = +n; if (!(n >= 1 && n <= 114 && n % 1 === 0)) { location.replace('#/quran'); return; }
+    S.lastSurah = n; saveS();
     try {
       const [ar, ru] = await surahText(n); const favs = store.get('favs', []);
       if (!$('#sv')) return;
@@ -362,6 +372,13 @@
   /* мусхаф: высота страницы по экрану, шрифт подгоняется, чтобы страница помещалась целиком */
   /* мусхаф: текст раскладывается по экранам так, чтобы каждый экран помещался целиком (без внутренней прокрутки) */
   let mState = null;
+  // запомненная разбивка сур на экраны (по размеру экрана и шрифту), чтобы повторное открытие было мгновенным
+  const layCache = {
+    m: null,
+    load() { if (!this.m) this.m = store.get('mlay', {}); return this.m; },
+    get(k) { return this.load()[k] || null; },
+    set(k, v) { const m = this.load(); m[k] = v; v.t = Date.now(); const ks = Object.keys(m); if (ks.length > 60) ks.sort((a, b) => (m[a].t || 0) - (m[b].t || 0)).slice(0, ks.length - 60).forEach(x => delete m[x]); store.set('mlay', m); }
+  };
   function paginate() {
     const mp = $('#mp'); if (!mp || !mState) return;
     const { n, ayahs, head } = mState;
@@ -372,6 +389,46 @@
     const mbox = document.createElement('div'); mbox.className = 'mpage mmeas'; mbox.style.cssText = 'height:auto;padding:0;width:' + W + 'px'; const meas = document.createElement('div'); meas.className = 'mtxt qr'; meas.lang = 'ar'; meas.style.setProperty('--mlh', lh + 'px'); mbox.appendChild(meas); mp.appendChild(mbox);
     const fits = h => { meas.innerHTML = h; return meas.scrollHeight <= H; };
     const seg = (a, i, w, last) => `<span class="seg" data-s="${n}" data-ai="${i}">${esc(w)}${last ? `\u00A0<span class="am">﴿${AR_DIG(a.n)}﴾</span>` : ''}</span>`;
+    const end = `<div class="mend">${n < 114 ? `<a class="btn gold press" data-rep href="#/surah/${n + 1}">Следующая сура ›</a>` : ''}${n > 1 ? `<a class="btn g press" data-rep href="#/surah/${n - 1}">‹ Предыдущая</a>` : ''}</div>`;
+    let scr = null;
+    try { scr = fastPages(); } catch (e) { scr = null; }
+    if (!scr) scr = slowPages();
+    // быстрая раскладка: текст выкладывается один раз, строки режутся на экраны по их положению
+    function fastPages() {
+      const units = []; ayahs.forEach((a, i) => { const ws = a.ar.split(' '); ws.forEach((w, k) => units.push({ i, w, last: k === ws.length - 1 })); });
+      const lkey = ['L2', n, W, H, qs, S.qf || 'sch', lh, units.length].join('.');
+      let lay = layCache.get(lkey);
+      if (!lay) {
+        meas.innerHTML = '<span class="seg">ا</span>';
+        const c0 = meas.firstChild.getBoundingClientRect().top - meas.getBoundingClientRect().top;
+        meas.innerHTML = end; const endH = meas.scrollHeight;
+        meas.innerHTML = head + units.map((u, k) => `<span class="seg" data-k="${k}">${esc(u.w)}${u.last ? `\u00A0<span class="am">﴿${AR_DIG(ayahs[u.i].n)}﴾</span>` : ''}</span>`).join(' ');
+        const top0 = meas.getBoundingClientRect().top, sp = meas.querySelectorAll('[data-k]');
+        const lines = []; let lt = null;
+        sp.forEach((el, k) => { const t = el.getBoundingClientRect().top - top0; if (lt === null || Math.abs(t - lt) > lh / 2) { lines.push({ t, a: k, b: k }); lt = t; } else lines[lines.length - 1].b = k; });
+        if (!lines.length) return null;
+        const out = []; let s0 = 0;
+        while (s0 < lines.length) {
+          const base = s0 === 0 ? 0 : lines[s0].t - c0; let e = s0;
+          while (e + 1 < lines.length && lines[e + 1].t - c0 + lh - base <= H - 1) e++;
+          out.push([lines[s0].a, lines[e].b, s0 === 0 ? 0 : 1]); s0 = e + 1;
+        }
+        const lp = out[out.length - 1], le = lines.length - 1, ls = lines.findIndex(l => l.a === lp[0]);
+        const used = lines[le].t - c0 + lh - (ls === 0 ? 0 : lines[ls].t - c0);
+        lay = { p: out, eo: used + endH > H - 1 ? 1 : 0, fresh: 1 };
+      }
+      const pages = lay.p.map((r, j) => {
+        let h = '', ca = -1, buf = [], ll = false;
+        const put = () => { if (buf.length) h += (h ? ' ' : '') + seg(ayahs[ca], ca, buf.join(' '), ll); buf = []; };
+        for (let k = r[0]; k <= r[1]; k++) { const u = units[k]; if (u.i !== ca) { put(); ca = u.i; } buf.push(u.w); ll = u.last; }
+        put();
+        return { p: ayahs[units[r[0]].i].page, h: (j === 0 ? head : '') + h + (j === lay.p.length - 1 && !lay.eo ? end : '') };
+      }).concat(lay.eo ? [{ p: ayahs[ayahs.length - 1].page, h: end }] : []);
+      pages.lkey = lkey; pages.lay = lay;
+      return pages;
+    }
+    // прежняя раскладка (запасной вариант)
+    function slowPages() {
     const scr = []; let pre = head, cur = '', pg = null;
     const flush = () => { if (pre || cur) scr.push({ p: pg || ayahs[0].page, h: pre + cur }); pre = ''; cur = ''; pg = null; };
     ayahs.forEach((a, i) => {
@@ -388,10 +445,14 @@
         if (words.length) { flush(); pg = a.page; }
       }
     });
-    const end = `<div class="mend">${n < 114 ? `<a class="btn gold press" data-rep href="#/surah/${n + 1}">Следующая сура ›</a>` : ''}${n > 1 ? `<a class="btn g press" data-rep href="#/surah/${n - 1}">‹ Предыдущая</a>` : ''}</div>`;
     if (fits(pre + cur + end)) cur += end; else { flush(); cur = end; }
-    flush(); mbox.remove();
+    flush(); return scr;
+    }
+    mbox.remove();
     mp.innerHTML = scr.map(x => `<div class="mpage" data-pg="${x.p}"><div class="mtxt qr" lang="ar">${x.h}</div></div>`).join('');
+    const fresh = !scr.lay || scr.lay.fresh;
+    if (scr.lay && fresh && !$$('.mpage .mtxt', mp).some(t => t.scrollHeight > H + 4)) { delete scr.lay.fresh; layCache.set(scr.lkey, scr.lay); }
+    else if (fresh && $$('.mpage .mtxt', mp).some(t => t.scrollHeight > H + 4)) { mp.dataset.slow = 1; mp.appendChild(mbox); scr = slowPages(); mbox.remove(); mp.innerHTML = scr.map(x => `<div class="mpage" data-pg="${x.p}"><div class="mtxt qr" lang="ar">${x.h}</div></div>`).join(''); }
     const HH = mp.clientHeight - 20; const pgs = $$('.mpage', mp);
     pgs.forEach((p, i) => { const t = p.querySelector('.mtxt'); if (i < pgs.length - 1 && !t.querySelector('[data-ai="' + (ayahs.length - 1) + '"] .am')) t.classList.add('mfillx'); const sh = t.querySelector('.shead'); if (!sh || i === pgs.length - 1) return;
       const extra = HH - 8 - t.scrollHeight; if (extra > 2) { sh.style.paddingTop = (extra / 2).toFixed(1) + 'px'; sh.style.paddingBottom = (extra / 2).toFixed(1) + 'px'; } });
@@ -400,6 +461,120 @@
     $$('[data-ai]', mp).forEach(el => el.addEventListener('click', () => playAyahs(n, ayahs, +el.dataset.ai)));
     if (keep != null || (P.mode === 'ayah' && P.surah === n)) hlAyah();
   }
+
+  /* ---------- «Проверь себя»: чтение аята с проверкой слов ---------- */
+  // нормализация: без огласовок и особых знаков усмани, разные алифы/я/та-марбута приводятся к одному виду
+  const normBase = w => String(w).replace(/[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\u0640]/g, '').replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/[^\u0621-\u064A\u0670]/g, '');
+  // маленький алиф (ٰ) в обычной орфографии пишется то как алиф (السماوات), то никак (اله, الرحمن): сравниваем с обоими вариантами
+  const normV = w => { const b = normBase(String(w).replace(/ى\u0670/g, 'ى')); const a1 = b.replace(/و\u0670/g, 'ا').replace(/\u0670/g, 'ا'), a2 = b.replace(/\u0670/g, ''); return a1 === a2 ? [a1] : [a1, a2]; };
+  const normW = w => normV(w)[0];
+  const lev = (a, b) => { const m = a.length, n = b.length; if (!m || !n) return m || n; let pr = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cu = [i]; for (let j = 1; j <= n; j++) cu[j] = Math.min(pr[j] + 1, cu[j - 1] + 1, pr[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); pr = cu; } return pr[n]; };
+  const simW = (a, b) => { if (!a || !b) return 0; if (a === b) return 1; return 1 - lev(a, b) / Math.max(a.length, b.length); };
+  // выравнивание услышанных слов с текстом аята: совпало / почти / ошибка / пропуск, лишние слова (например, истиаза) не штрафуются
+  function alignRecite(R, Hs) {
+    // R: варианты написания каждого слова аята, Hs: услышанные слова
+    const m = R.length, n = Hs.length, INF = 1e9;
+    const sim = (vs, h) => Math.max(...vs.map(v => simW(v, h)));
+    const cat = (a, b) => { const o = []; a.forEach(x => b.forEach(y => o.push(x + y))); return o; };
+    const D = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(INF)), B = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(null));
+    D[0][0] = 0;
+    // лишние услышанные слова (повторы, истиаза) почти бесплатны, явная замена дороже пропуска — так повторное чтение аята не превращается в ошибки
+    const subC = s => s >= .8 ? 0 : s >= .55 ? .45 : 1.5;
+    for (let i = 0; i <= m; i++) for (let j = 0; j <= n; j++) {
+      const d = D[i][j]; if (d >= INF) continue;
+      const upd = (ii, jj, c, op) => { if (ii <= m && jj <= n && d + c < D[ii][jj]) { D[ii][jj] = d + c; B[ii][jj] = { i, j, op }; } };
+      if (i < m && j < n) upd(i + 1, j + 1, subC(sim(R[i], Hs[j])), 's');
+      // слитно/раздельно (يا ايها ↔ يايها) — только при уверенном совпадении
+      if (i < m && j + 1 < n && sim(R[i], Hs[j] + Hs[j + 1]) >= .8) upd(i + 1, j + 2, .05, 'm');
+      if (i + 1 < m && j < n && sim(cat(R[i], R[i + 1]), Hs[j]) >= .8) upd(i + 2, j + 1, .05, 'r');
+      if (i < m) upd(i + 1, j, 1, 'd');
+      if (j < n) upd(i, j + 1, .3, 'i');
+    }
+    const res = new Array(m).fill(null).map(() => ({ st: 'miss', heard: '' }));
+    let i = m, j = n;
+    while (i > 0 || j > 0) {
+      const b = B[i][j]; if (!b) break;
+      if (b.op === 's') { const sm = sim(R[b.i], Hs[b.j]); res[b.i] = { st: sm >= .8 ? 'ok' : sm >= .55 ? 'near' : 'bad', heard: Hs[b.j], hj: b.j }; }
+      else if (b.op === 'm') res[b.i] = { st: 'ok', heard: Hs[b.j] + ' ' + Hs[b.j + 1], hj: b.j + 1 };
+      else if (b.op === 'r') { res[b.i] = { st: 'ok', heard: Hs[b.j], hj: b.j }; res[b.i + 1] = { st: 'ok', heard: '', hj: b.j }; }
+      i = b.i; j = b.j;
+    }
+    // пропуск, на месте которого прозвучало другое слово, — это замена: «вместо X прозвучало Y»
+    const used = new Set(res.filter(r => r.hj != null).map(r => r.hj));
+    res.forEach((r, q) => {
+      if (r.st !== 'miss') return;
+      let lo = -1, hi = n; for (let k = q - 1; k >= 0; k--) if (res[k].hj != null) { lo = res[k].hj; break; } for (let k = q + 1; k < m; k++) if (res[k].hj != null) { hi = res[k].hj; break; }
+      if (hi === n && q < m - 1) return;
+      let best = -1, bs = -1; for (let k = lo + 1; k < hi; k++) if (!used.has(k)) { const sm = sim(R[q], Hs[k]); if (sm > bs) { bs = sm; best = k; } }
+      if (best >= 0 && (hi - lo - 1) <= 2) { used.add(best); res[q] = { st: bs >= .55 ? 'near' : 'bad', heard: Hs[best], hj: best }; }
+    });
+    return res;
+  }
+  const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let CK = null;
+  function stopCheck() { if (!CK) return; CK.on = false; try { CK.rec && CK.rec.abort(); } catch (e) {} try { CK.au.pause(); } catch (e) {} CK = null; }
+  V.check = (sn, an) => {
+    const n = Math.min(114, Math.max(1, +sn || 1)), list = store.get('c.surahs') || [];
+    const opts = Array.from({ length: 114 }, (_, k) => `<option value="${k + 1}"${k + 1 === n ? ' selected' : ''}>${k + 1}. ${esc(list[k] ? list[k].englishName : AF.SURA_RU[k])} · ${AF.SURA_RU[k]}</option>`).join('');
+    return `${top('Проверь себя', '#/')}
+      <div class="g chkset a"><select id="cks" aria-label="Сура">${opts}</select><div class="row" style="gap:8px;margin-top:8px"><select id="cka" aria-label="Аят" style="flex:1"><option>…</option></select>
+      <button class="chip g press${store.get('ckHide', false) ? ' on' : ''}" id="ckh" aria-pressed="${store.get('ckHide', false)}">${store.get('ckHide', false) ? 'По памяти' : 'С текстом'}</button></div></div>
+      <div class="g chkbox a d1"><div id="ckt" class="cktxt qr" lang="ar" dir="rtl"><div class="spin"></div></div><div id="ckr" class="ckres"></div></div>
+      <div class="ckctl a d2"><button class="ckmic press" id="ckm" aria-label="Начать чтение">${I(IC.mic, 30, 2, '#1a1208')}</button><div id="ckst" class="muted ckst">Нажмите и читайте аят вслух</div></div>
+      <div class="row a d2" style="gap:8px;justify-content:center;margin-top:10px"><button class="btn g press" id="ckp" style="flex:1">▶ Послушать</button><button class="btn gold press" id="ckn" style="flex:1">Следующий аят ›</button></div>
+      <div class="muted" style="font-size:12px;text-align:center;margin:14px 6px 0;line-height:1.45">Проверяются слова: пропуски и ошибки. Правила таджвида так проверить нельзя, для них нужен учитель. Голос распознаёт сервис Google в браузере Chrome, нужен интернет.</div>`;
+  };
+  V.check.after = async (sn, an) => {
+    const n = Math.min(114, Math.max(1, +sn || 1));
+    let ar; try { [ar] = await surahText(n); } catch (e) { $('#ckt').innerHTML = errBox(); return; }
+    if (!$('#ckt')) return;
+    const ays = ar.ayahs.map((a, i) => cleanAyah(a.text, n, i));
+    let ai = Math.min(ays.length - 1, Math.max(0, (+an || 1) - 1));
+    $('#cka').innerHTML = ays.map((_, k) => `<option value="${k + 1}"${k === ai ? ' selected' : ''}>Аят ${k + 1} из ${ays.length}</option>`).join('');
+    $('#cks').onchange = e => location.replace('#/check/' + e.target.value + '/1');
+    $('#cka').onchange = e => location.replace('#/check/' + n + '/' + e.target.value);
+    let hide = store.get('ckHide', false);
+    $('#ckh').onclick = () => { hide = !hide; store.set('ckHide', hide); $('#ckh').classList.toggle('on', hide); $('#ckh').textContent = hide ? 'По памяти' : 'С текстом'; paint(); };
+    stopCheck(); CK = { on: false, rec: null, au: new Audio(), base: '', cur: '', res: null };
+    const ck = CK;
+    const toks = ays[ai].split(' '), idx = []; toks.forEach((t, k) => { if (normW(t)) idx.push(k); });
+    const R = idx.map(k => normV(toks[k]));
+    const words = () => (ck.base + ' ' + ck.cur).split(/\s+/).map(normW).filter(Boolean);
+    function paint(final) {
+      const res = ck.res; let last = -1; if (res) res.forEach((r, q) => { if (r.st !== 'miss') last = q; });
+      const stOf = q => { if (!res) return 'pend'; const r = res[q]; if (r.st !== 'miss') return r.st; return final || q < last ? 'miss' : 'pend'; };
+      $('#ckt').innerHTML = toks.map((t, k) => { const q = idx.indexOf(k); if (q < 0) return `<span class="w mk">${esc(t)}</span>`; const st = stOf(q); return `<span class="w ${st}${hide && st === 'pend' ? ' hid' : ''}" data-q="${q}">${esc(t)}</span>`; }).join(' ') + ` <span class="am">﴿${AR_DIG(ai + 1)}﴾</span>`;
+      if (!final) { $('#ckr').innerHTML = ''; return; }
+      const ok = res.filter(r => r.st === 'ok').length, nr = res.filter(r => r.st === 'near').length, errs = res.map((r, q) => ({ r, q })).filter(x => x.r.st === 'bad' || x.r.st === 'miss');
+      const head = !errs.length && !nr ? `<div class="ckgood">Ма шаа Аллах! Без ошибок</div>` : `<div class="ckscore"><b>${ok + nr}</b> из ${R.length} слов прочитано верно${nr ? `, ${nr} неточно` : ''}</div>`;
+      const lines = errs.slice(0, 8).map(x => `<div class="ckerr">${x.r.st === 'miss' ? `Пропущено: <span class="qr" lang="ar">${esc(toks[idx[x.q]])}</span>` : `Вместо <span class="qr" lang="ar">${esc(toks[idx[x.q]])}</span> прозвучало <span class="qr" lang="ar">${esc(x.r.heard)}</span>`}</div>`).join('');
+      $('#ckr').innerHTML = head + lines + (errs.length || nr ? '<div class="muted" style="font-size:12px;margin-top:6px">Нажмите на выделенное слово или «Послушать», чтобы сравнить</div>' : '');
+    }
+    paint();
+    const setSt = t => { const e = $('#ckst'); if (e) e.textContent = t; };
+    const finish = () => { ck.on = false; try { ck.rec && ck.rec.stop(); } catch (e) {} $('#ckm') && $('#ckm').classList.remove('on'); if (!words().length) { setSt('Ничего не услышано. Нажмите и читайте громче'); paint(); return; } ck.res = alignRecite(R, words()); paint(true); setSt('Нажмите, чтобы прочитать ещё раз'); };
+    const listen = () => {
+      if (!SRec) { setSt('Этот браузер не умеет распознавать речь. Откройте приложение в Google Chrome'); return; }
+      try { audio.pause(); } catch (e) {} try { ck.au.pause(); } catch (e) {}
+      ck.base = ''; ck.cur = ''; ck.res = null; ck.on = true; paint(); $('#ckm').classList.add('on'); setSt('Слушаю… читайте аят');
+      const start = () => {
+        const r = new SRec(); ck.rec = r; r.lang = 'ar-SA'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+        r.onresult = e => { if (CK !== ck || ck.rec !== r) return; let t = ''; for (let k = 0; k < e.results.length; k++) t += ' ' + e.results[k][0].transcript; ck.cur = t; const w = words(); ck.res = alignRecite(R, w); if (!ck.on) { paint(true); return; } paint(); if (ck.res[R.length - 1].st !== 'miss' && ck.res.filter(x => x.st === 'miss').length === 0) { buzz(15); finish(); } };
+        r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { ck.on = false; $('#ckm').classList.remove('on'); setSt('Разрешите доступ к микрофону для этого приложения'); } else if (e.error === 'network') { ck.on = false; $('#ckm').classList.remove('on'); setSt('Нужен интернет для распознавания речи'); } };
+        r.onend = () => { if (CK !== ck) return; if (ck.on) { ck.base += ' ' + ck.cur; ck.cur = ''; try { start(); } catch (e) { finish(); } } };
+        r.start();
+      };
+      try { start(); } catch (e) { ck.on = false; setSt('Не удалось включить микрофон'); }
+    };
+    $('#ckm').onclick = () => { if (ck.on) finish(); else listen(); };
+    const rr = curRec().ea ? curRec() : recById('afs');
+    const playRef = () => { if (ck.on) finish(); try { audio.pause(); } catch (e) {} ck.au.src = AYAH_AUDIO(rr, n, ai + 1); ck.au.play().catch(() => toast('Не удалось воспроизвести, проверьте интернет')); setSt('Читает ' + rr.ru); };
+    $('#ckp').onclick = playRef;
+    $('#ckt').onclick = e => { if (e.target.closest('.w.bad,.w.miss,.w.near')) playRef(); };
+    const nx = ai + 1 < ays.length ? `#/check/${n}/${ai + 2}` : n < 114 ? `#/check/${n + 1}/1` : '';
+    if (nx) $('#ckn').onclick = () => location.replace(nx); else $('#ckn').style.display = 'none';
+  };
+
   function shareAyah(ar, ru, ref) {
     const text = ar + '\n\n' + ru + '\n\n— ' + ref + ' (перевод Э. Кулиева)\nAl-Furqan';
     if (navigator.share) navigator.share({ text }).catch(() => {}); else if (navigator.clipboard) { navigator.clipboard.writeText(text); toast('Скопировано'); }
@@ -684,10 +859,10 @@
   /* ещё, настройки, обои, избранное */
   V.more = () => `${top('Ещё', '#/')}<div class="stack a" style="gap:8px">${[
     ['#/favorites', IC.bm, 'Избранное', 'Сохранённые аяты'], ['#/look', IC.img, 'Оформление', 'Тема, мусхаф, обои, дата по хиджре'], ['#/settings', IC.pin, 'Город и намазы', 'Местоположение, способ расчёта'],
-    ['#/qibla', IC.compass, 'Кибла', 'Направление на Каабу'], ['#/quiz', IC.quiz, 'Викторина', 'Проверьте знания'], ['#/about', IC.info, 'О приложении', 'Источники и переводы']
+    ['#/qibla', IC.compass, 'Кибла', 'Направление на Каабу'], ['#/check', IC.mic, 'Проверь себя', 'Чтение Корана с проверкой ошибок'], ['#/quiz', IC.quiz, 'Викторина', 'Проверьте знания'], ['#/about', IC.info, 'О приложении', 'Источники и переводы']
   ].map(([h, ic, t, s]) => `<a href="${h}" class="g li press"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--chip);flex:none">${I(ic, 21, 1.6, 'var(--gold)')}</span><div class="grow"><div class="tt">${t}</div><div class="st">${s}</div></div>${I(IC.chev, 18, 1.8, 'var(--dim)')}</a>`).join('')}</div>`;
 
-  V.favorites = () => { const f = store.get('favs', []); return `${top('Избранное', '#/more')}${f.length ? `<div class="stack">${f.map(x => `<div class="gd ayah"><div class="row" style="justify-content:space-between"><a class="num press" href="#/surah/${x.ref.split(':')[0]}">${esc(x.name)} · ${x.ref}</a><button class="press" data-del="${x.ref}" aria-label="Удалить">${I('<path d="M6 6l12 12M18 6L6 18"/>', 18, 1.8, 'var(--dim)')}</button></div><div class="at qr" style="font-size:24px">${esc(x.ar)}</div><div class="tr">${esc(x.ru)}</div></div>`).join('')}</div>` : `<div class="gd" style="padding:24px;text-align:center"><div style="font-weight:600">Пока пусто</div><div class="muted" style="font-size:13.5px;margin-top:6px">Нажмите на закладку у аята, чтобы сохранить его сюда.</div></div>`}`; };
+  V.favorites = () => { const f = store.get('favs', []); return `${top('Избранное', '#/more')}${f.length ? `<div class="stack">${f.map(x => `<div class="gd ayah"><div class="row" style="justify-content:space-between"><a class="num press" href="#/surah/${x.ref.split(':')[0]}">${esc(x.name)} · ${esc(x.ref)}</a><button class="press" data-del="${esc(x.ref)}" aria-label="Удалить">${I('<path d="M6 6l12 12M18 6L6 18"/>', 18, 1.8, 'var(--dim)')}</button></div><div class="at qr" style="font-size:24px">${esc(x.ar)}</div><div class="tr">${esc(x.ru)}</div></div>`).join('')}</div>` : `<div class="gd" style="padding:24px;text-align:center"><div style="font-weight:600">Пока пусто</div><div class="muted" style="font-size:13.5px;margin-top:6px">Нажмите на закладку у аята, чтобы сохранить его сюда.</div></div>`}`; };
   V.favorites.after = () => $$('[data-del]').forEach(b => b.onclick = () => { store.set('favs', store.get('favs', []).filter(x => x.ref !== b.dataset.del)); render(true); });
 
   V.look = () => {
@@ -736,7 +911,7 @@
   };
 
   V.about = () => `${top('О приложении', '#/more')}<div class="gd" style="padding:18px;line-height:1.6;font-size:14px">
-    <div style="text-align:center;margin-bottom:10px"><img src="img/${S.theme==='white'?'mark-ink':'mark'}.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.11</div></div>
+    <div style="text-align:center;margin-bottom:10px"><img src="img/${S.theme==='white'?'mark-ink':'mark'}.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.12</div></div>
     <b>Текст Корана:</b> «Усмани», через открытый сервис alquran.cloud (Tanzil).<br>
     <b>Перевод смыслов:</b> Эльмир Кулиев.<br>
     <b>Аудио:</b> суры — mp3quran.net, Умар Сильдинский, Юсуф ас-Сакир и Мухаммад аль-Люхайдан — Way2Quran (way2quran.com), аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>
@@ -757,7 +932,7 @@
   const hist = []; let navDir = null;
   const ROOTS = ['#/', '#/quran', '#/ayah', '#/azkar', '#/more'];
   function render(soft) {
-    clearInterval(ticker); stopSay(); { const sh = $('.sheetW'); if (sh) sh.remove(); }
+    clearInterval(ticker); stopSay(); stopCheck(); { const sh = $('.sheetW'); if (sh) sh.remove(); }
     if (orientH) { window.removeEventListener('deviceorientationabsolute', orientH, true); window.removeEventListener('deviceorientation', orientH, true); orientH = null; }
     const h = location.hash.split('?')[0] || '#/'; const parts = h.replace(/^#\/?/, '').split('/'); const name = parts[0] || 'home'; const args = parts.slice(1);
     let dir = 'tab';
@@ -768,18 +943,22 @@
       else if (prev !== h) { hist.push(h); if (hist.length > 60) hist.shift(); dir = ROOTS.includes(h) && (!prev || ROOTS.includes(prev)) ? 'tab' : 'fwd'; }
       navDir = null;
     }
-    const fn = V[name] || V.home;
-    const home = name === 'home' || !V[name];
+    const own = Object.prototype.hasOwnProperty.call(V, name);
+    const fn = own ? V[name] : V.home;
+    const home = name === 'home' || !own;
     document.body.onclick = null;
     document.body.className = home ? 'home' : name === 'player' ? 'player' : 'inner';
     if (S.theme !== 'glass') document.body.dataset.th = S.theme; else delete document.body.dataset.th;
     $('#dockHost').innerHTML = '';
-    const app = $('#app'); app.innerHTML = `<div class="view ${soft === true ? '' : dir}">${fn(...args)}</div>`;
+    let body; try { body = fn(...args); } catch (e) { console.error(e); body = top('Al-Furqan', '#/') + errBox('Что-то пошло не так на этом экране. Нажмите «Повторить».'); }
+    const app = $('#app'); app.innerHTML = `<div class="view ${soft === true ? '' : dir}">${body}</div>`;
     drawNav(h); if (soft !== true) window.scrollTo(0, 0);
-    try { const r = fn.after && fn.after(...args); if (r && r.catch) r.catch(e => console.error(e)); } catch (e) { console.error(e); }
+    const fail = e => { console.error(e); const v = $('#app .view'); if (v && !v.innerText.trim()) v.innerHTML = top('Al-Furqan', '#/') + errBox('Что-то пошло не так на этом экране. Нажмите «Повторить».'); };
+    try { const r = fn.after && fn.after(...args); if (r && r.catch) r.catch(fail); } catch (e) { fail(e); }
     updPlayers();
   }
   document.addEventListener('click', e => {
+    if (e.target.closest('[data-retry]')) { e.preventDefault(); for (const k in MEM) if (k !== 'surahs') delete MEM[k]; render(true); return; }
     const bk = e.target.closest('[data-back]');
     if (bk) { e.preventDefault(); if (hist.length >= 2) history.back(); else { navDir = 'back'; location.replace(bk.getAttribute('href')); } return; }
     if (e.target.closest('[data-pickrec]')) { e.preventDefault(); pickRec(); return; }
@@ -792,9 +971,24 @@
     else if (a === 'repeat') { P.repeat = !P.repeat; b.classList.toggle('on', P.repeat); toast(P.repeat ? 'Повтор суры включён' : 'Повтор выключен'); }
     else if (a === 'speed') { const r = [1, 1.25, 1.5, 0.75]; P.rate = r[(r.indexOf(P.rate) + 1) % r.length]; audio.playbackRate = P.rate; b.textContent = P.rate + '×'; }
   });
+  // весь текст Корана заранее скачивается в фоне (по Wi-Fi), чтобы суры открывались сразу и читались без интернета
+  function prefetchQuran() {
+    const cn = navigator.connection; if (!('caches' in window) || (cn && (cn.saveData || cn.type === 'cellular'))) return;
+    let n = 1;
+    const step = async () => {
+      if (n > 114) return; const url = API + 'surah/' + n + '/editions/quran-uthmani,ru.kuliev'; n++;
+      try { const c = await caches.open('af-api'); if (!(await c.match(url))) await fetch(url); } catch (e) {}
+      setTimeout(step, document.hidden ? 1500 : 350);
+    };
+    step();
+  }
   window.addEventListener('hashchange', render);
   applyWall(); render();
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { const had = !!navigator.serviceWorker.controller; let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !rl) { rl = true; location.reload(); } }); navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(() => {}); }
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { const had = !!navigator.serviceWorker.controller; let rl = false; const doRl = () => { if (!rl) { rl = true; location.reload(); } };
+    // новая версия применяется незаметно: когда приложение свёрнуто или при переходе между экранами, и только если ничего не играет
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; if (document.hidden) return doRl(); window.__afUpd = 1; });
+    document.addEventListener('visibilitychange', () => { if (window.__afUpd && document.hidden && audio.paused) doRl(); });
+    window.addEventListener('hashchange', () => { if (window.__afUpd && audio.paused) doRl(); }); navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { setTimeout(prefetchQuran, 8000); r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(() => {}); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && (location.hash === '' || location.hash === '#/')) render(true); });
   let rsT, lastW = window.innerWidth, lastH = window.innerHeight; window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if ($('#mp') && (Math.abs(window.innerWidth - lastW) > 30 || Math.abs(window.innerHeight - lastH) > 120)) paginate(); lastW = window.innerWidth; lastH = window.innerHeight; }, 250); });
 })();

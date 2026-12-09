@@ -24,6 +24,8 @@ async def main():
                   '#/quiz', '#/qibla', '#/more', '#/look', '#/settings', '#/favorites', '#/about', '#/surah/1', '#/surah/114']:
             await pg.evaluate(f"location.hash='{h}'"); await pg.wait_for_timeout(1400)
             if not (await pg.evaluate("document.getElementById('app').innerText.trim().length")) and h != '#/surah/114': bad(f'пустой экран {h}')
+        await pg.evaluate("location.hash='#/look'"); await pg.wait_for_timeout(900)
+        await pg.tap('button[data-th=white]'); await pg.wait_for_timeout(500); await pg.tap('button[data-th=glass]'); await pg.wait_for_timeout(500)
         for sel, nxt, hs in [('#/az/morning/0', '[data-znext]', '#/az/morning/2'), ('#/name/0', '[data-nnext]', '#/name/2')]:
             await pg.evaluate(f"location.hash='{sel}'"); await pg.wait_for_timeout(1200)
             for _ in range(2): await pg.tap(nxt); await pg.wait_for_timeout(800)

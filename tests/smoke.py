@@ -34,6 +34,17 @@ async def main():
         await pg.wait_for_selector('.mpage', timeout=20000)
         ov = await pg.evaluate("[...document.querySelectorAll('.mpage')].filter(p=>p.querySelector('.mtxt').scrollHeight>p.clientHeight+4).length")
         if ov: bad(f'мусхаф: {ov} страниц не помещаются в экран')
+        gaps = await pg.evaluate("(()=>{const mp=document.querySelector('#mp'); const ps=[...document.querySelectorAll('.mpage .mtxt')]; return ps.slice(0,-2).filter(t=>mp.clientHeight-20-t.scrollHeight>45).length})()")
+        if gaps: bad(f'мусхаф: {gaps} страниц с пустым местом внизу')
+        # скорость: после первого захода всё (фото чтецов, иконки) должно открываться из кэша, даже без сети
+        if await pg.evaluate("!!navigator.serviceWorker && !!navigator.serviceWorker.controller"):
+            await c.set_offline(True)
+            for h in ['#/', '#/listen']:
+                await pg.goto(URL + h); await pg.wait_for_timeout(700)
+                n = await pg.evaluate("[...document.images].filter(i=>!(i.complete&&i.naturalWidth>0)).length")
+                if n: bad(f'скорость: {n} картинок не из кэша на {h}')
+            await c.set_offline(False)
+        else: bad('скорость: service worker не подключился')
         await b.close()
 asyncio.run(main())
 print('ИТОГ:', 'ошибок нет' if not problems else f'{len(problems)} проблем'); sys.exit(1 if problems else 0)

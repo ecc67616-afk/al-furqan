@@ -1,12 +1,12 @@
 /* Al-Furqan service worker: оболочка офлайн, данные Корана в кэше */
-const V = 'af-v14';
+const V = 'af-v15';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/data.js', 'js/names.js', 'js/adhan.umd.min.js', 'manifest.webmanifest', 'img/mark.png',
   'img/ic/quran.png', 'img/ic/listen.png', 'img/ic/tasbih.png', 'img/ic/names.png', 'img/ic/kaaba.png', 'img/ic/quiz.png',
   'img/walls/w6.jpg', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/manrope-cyrillic-400-normal.woff2', 'fonts/manrope-cyrillic-500-normal.woff2', 'fonts/manrope-cyrillic-600-normal.woff2', 'fonts/manrope-cyrillic-700-normal.woff2',
   'fonts/manrope-latin-400-normal.woff2', 'fonts/manrope-latin-500-normal.woff2', 'fonts/manrope-latin-600-normal.woff2', 'fonts/manrope-latin-700-normal.woff2',
   'fonts/amiri-arabic-400-normal.woff2', 'fonts/amiri-arabic-700-normal.woff2', 'fonts/amiri-quran-arabic-400-normal.woff2', 'fonts/scheherazade-new-arabic-400-normal.woff2', 'fonts/scheherazade-new-arabic-700-normal.woff2'];
-const IMGS = ['img/rec/afs.jpg', 'img/rec/ajm.jpg', 'img/rec/bst.jpg', 'img/rec/dsr.jpg', 'img/rec/gmd.jpg', 'img/rec/hsr.jpg', 'img/rec/lhd.jpg', 'img/rec/mhr.jpg', 'img/rec/mns.jpg', 'img/rec/qtm.jpg', 'img/rec/sds.jpg', 'img/rec/shr.jpg', 'img/rec/shtr.jpg', 'img/rec/sld.jpg', 'img/ic/kaaba.png', 'img/ic/listen.png', 'img/ic/names.png', 'img/ic/quiz.png', 'img/ic/quran.png', 'img/ic/tasbih.png'];
+const IMGS = ['img/rec/afs.jpg', 'img/rec/ajm.jpg', 'img/rec/bst.jpg', 'img/rec/dsr.jpg', 'img/rec/gmd.jpg', 'img/rec/hsr.jpg', 'img/rec/lhd.jpg', 'img/rec/mhr.jpg', 'img/rec/mns.jpg', 'img/rec/qtm.jpg', 'img/rec/sds.jpg', 'img/rec/shr.jpg', 'img/rec/shtr.jpg', 'img/rec/sld.jpg', 'img/rec/sqr.jpg', 'img/ic/kaaba.png', 'img/ic/listen.png', 'img/ic/names.png', 'img/ic/quiz.png', 'img/ic/quran.png', 'img/ic/tasbih.png'];
 const KEEP = [V, 'af-api', 'af-run'];
 const key = u => { const x = new URL(u, self.location.href); x.search = ''; x.hash = ''; return x.href; };
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.concat(IMGS).map(p => fetch(new Request(p, { cache: 'reload' })).then(r => { if (r.ok) return c.put(key(p), r); })))).then(() => self.skipWaiting())); });

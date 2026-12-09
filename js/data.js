@@ -17,7 +17,8 @@ AF.RECITERS = [
   {id:'hsr', ea:'Husary_128kbps', ru:'Махмуд аль-Хусари', ar:'محمود خليل الحصري', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/mahmoud-husary/r2/'},
   {id:'mns', ea:'Minshawy_Murattal_128kbps', ru:'Мухаммад аль-Миншави', ar:'محمد صديق المنشاوي', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/'},
   {id:'shtr', ea:'Abu_Bakr_Ash-Shaatree_128kbps', ru:'Абу Бакр аш-Шатри', ar:'أبو بكر الشاطري', l:'أ', photo:1, server:'https://cdn.mp3quran.net/audio/abubakr-shatri/r1/'},
-  {id:'sld', ru:'Умар Сильдинский', ar:'عمر سيلدينسكي', l:'ع', photo:1, server:'https://media.way2quran.com/umar-sildinskiy/hafs-an-asim/', miss:[16,26,27], credit:{t:'Umar Sildinskiy — Way2Quran', u:'https://way2quran.com/ar/reciters/umar-sildinskiy'}}
+  {id:'sld', ru:'Умар Сильдинский', ar:'عمر سيلدينسكي', l:'ع', photo:1, server:'https://media.way2quran.com/umar-sildinskiy/hafs-an-asim/', miss:[16,26,27], credit:{t:'Umar Sildinskiy — Way2Quran', u:'https://way2quran.com/ar/reciters/umar-sildinskiy'}},
+  {id:'sqr', ru:'Юсуф ас-Сакир', ar:'يوسف بن محمد الصقير', l:'ي', photo:1, np:1, server:'https://media.way2quran.com/yousef-bin-muhammad-al-saqir/hafs-an-asim/', miss:[8,9,10,25,28,29,30,33,34,35,39,43,48,57,58,59,60,64,65,66,70,97], credit:{t:'Yousef Bin Muhammad Al-Saqir — Way2Quran', u:'https://way2quran.com/ar/reciters/yousef-bin-muhammad-al-saqir'}},
 ];
 
 AF.WALLS = [

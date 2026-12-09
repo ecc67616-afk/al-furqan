@@ -17,6 +17,7 @@
   const S = Object.assign({ wall: 'w6', city: AF.CITIES[0], method: 'UmmAlQura', madhab: 'Shafi', reciter: 'afs', lastSurah: 1, theme: 'glass', mtheme: 'same', hijri: false, zkRec: 'afs', qs: 28, qf: 'sch', azs: 1, aztr: true, azru: true }, store.get('settings', {}));
   const saveS = () => store.set('settings', S);
   const QF = { sch: "'Scheherazade New'", amq: "'Amiri Quran'" };
+  function sUrl(r, n) { return r.server + (r.np ? n : pad3(n)) + '.mp3'; }
   function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   function applyQ() { const r = document.documentElement.style; r.setProperty('--qs', (S.qs || 28) + 'px'); r.setProperty('--qf', QF[S.qf] || QF.sch); }
   applyQ();
@@ -162,7 +163,7 @@
     const r = recById(recId || S.reciter);
     if (!hasSurah(r, n)) { toast('У чтеца ' + r.ru + ' нет записи этой суры'); return; } S.reciter = r.id; S.lastSurah = n; saveS();
     Object.assign(P, { mode: 'surah', reciter: r, surah: n, ayahs: null, ayahIdx: -1 });
-    audio.src = r.server + pad3(n) + '.mp3'; audio.playbackRate = P.rate; audio.play().catch(() => toast('Не удалось воспроизвести'));
+    audio.src = sUrl(r, n); audio.playbackRate = P.rate; audio.play().catch(() => toast('Не удалось воспроизвести'));
     mediaMeta(); updPlayers();
   }
   const curRec = () => P.reciter || recById(S.reciter);
@@ -175,10 +176,10 @@
   }
   function changeReciter(id) {
     const r = recById(id), was = !audio.paused; S.reciter = r.id; saveS();
-    if (P.mode === 'surah' && P.surah) { P.reciter = r; audio.src = r.server + pad3(P.surah) + '.mp3'; audio.playbackRate = P.rate; if (was) audio.play().catch(() => {}); mediaMeta(); }
+    if (P.mode === 'surah' && P.surah) { P.reciter = r; audio.src = sUrl(r, P.surah); audio.playbackRate = P.rate; if (was) audio.play().catch(() => {}); mediaMeta(); }
     else if (P.mode === 'ayah' && P.ayahs) {
       if (r.ea) { P.reciter = r; audio.src = AYAH_AUDIO(r, P.surah, P.ayahs[Math.max(0, P.ayahIdx)].n); audio.playbackRate = P.rate; if (was) audio.play().catch(() => {}); mediaMeta(); }
-      else { Object.assign(P, { mode: 'surah', reciter: r, ayahs: null, ayahIdx: -1 }); audio.src = r.server + pad3(P.surah) + '.mp3'; if (was) audio.play().catch(() => {}); hlAyah(); mediaMeta(); }
+      else { Object.assign(P, { mode: 'surah', reciter: r, ayahs: null, ayahIdx: -1 }); audio.src = sUrl(r, P.surah); if (was) audio.play().catch(() => {}); hlAyah(); mediaMeta(); }
     } else if (P.mode !== 'zk' && P.mode !== 'zki') P.reciter = null;
     updPlayers();
     if (/^#\/(player|listen)/.test(location.hash)) render(true);
@@ -438,7 +439,7 @@
           <button class="cb press" data-act="fwd" aria-label="Вперёд 10 секунд">${F('M12 12L3 18V6zM21.5 12l-9 6V6z', 24)}</button><button class="cb press" data-act="next" aria-label="Следующая сура">${F('M16.4 4H19v16h-2.6zM4 4.6v14.8L15.4 12z', 24)}</button></div>
         <div style="display:flex;justify-content:center;gap:22px;margin:4px 0 8px"><button class="cb sm press ${P.repeat ? 'on' : ''}" data-act="repeat" aria-label="Повтор">${I(IC.rep, 24, 2.2)}</button>
           <a class="cb sm press" href="#/surah/${n}" aria-label="Читать суру">${I(IC.book, 22, 2)}</a>
-          <a class="cb sm green press" href="${r.server + pad3(n)}.mp3" target="_blank" rel="noopener" aria-label="Скачать">${I(IC.dl, 24, 2.4)}</a></div></div></div>`;
+          <a class="cb sm green press" href="${sUrl(r, n)}" target="_blank" rel="noopener" aria-label="Скачать">${I(IC.dl, 24, 2.4)}</a></div></div></div>`;
   };
   V.player.after = () => {
     document.body.classList.add('noNav');
@@ -726,7 +727,7 @@
     <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.9</div></div>
     <b>Текст Корана:</b> «Усмани», через открытый сервис alquran.cloud (Tanzil).<br>
     <b>Перевод смыслов:</b> Эльмир Кулиев.<br>
-    <b>Аудио:</b> суры — mp3quran.net, Умар Сильдинский — Way2Quran (way2quran.com), аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>
+    <b>Аудио:</b> суры — mp3quran.net, Умар Сильдинский и Юсуф ас-Сакир — Way2Quran (way2quran.com), аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>
     <b>Шрифт Корана:</b> Scheherazade New (SIL, лицензия OFL).<br>
     <b>Имена Аллаха:</b> озвучка синтезом речи (голос Piper «kareem», арабский).<br>
     <b>Время намазов:</b> рассчитывается на телефоне по выбранному способу (библиотека Adhan).<br>

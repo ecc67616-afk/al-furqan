@@ -15,7 +15,8 @@ AF.RECITERS = [
   {id:'qtm', ea:'Nasser_Alqatami_128kbps', ru:'Насыр аль-Катами', ar:'ناصر القطامي', l:'ن', photo:1, server:'https://cdn.mp3quran.net/audio/nasser-qatami/r1/'},
   {id:'ajm', ea:'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', ru:'Ахмад аль-Аджми', ar:'أحمد العجمي', l:'أ', photo:1, server:'https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/'},
   {id:'hsr', ea:'Husary_128kbps', ru:'Махмуд аль-Хусари', ar:'محمود خليل الحصري', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/mahmoud-husary/r2/'},
-  {id:'mns', ea:'Minshawy_Murattal_128kbps', ru:'Мухаммад аль-Миншави', ar:'محمد صديق المنشاوي', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/'}
+  {id:'mns', ea:'Minshawy_Murattal_128kbps', ru:'Мухаммад аль-Миншави', ar:'محمد صديق المنشاوي', l:'م', photo:1, server:'https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/'},
+  {id:'shtr', ea:'Abu_Bakr_Ash-Shaatree_128kbps', ru:'Абу Бакр аш-Шатри', ar:'أبو بكر الشاطري', l:'أ', photo:1, server:'https://cdn.mp3quran.net/audio/abubakr-shatri/r1/'}
 ];
 
 AF.WALLS = [
@@ -192,3 +193,12 @@ AF.QUIZ = [
 ];
 
 AF.AYAH_DAY = ['2:255','2:286','94:6','13:28','3:139','39:53','65:3','2:152','2:186','3:8','29:69','40:60','2:153','8:46','20:114','25:63','49:13','55:13','17:24','31:17','7:56','2:201','3:173','9:51','11:6','14:7','16:97','18:46','21:87','33:41','41:30','57:4','59:18','64:16','67:2','87:14','93:5','99:7','103:2','6:162','3:31','2:45','4:103','39:10','42:36','47:7','50:16','2:216','12:87','35:34'];
+
+/* Озвучка каждого поминания (hisnmuslim.com, номер записи). Аяты и суры читаются выбранным чтецом. */
+AF.AZ_AU = {
+  morning: {1:77, 2:78, 3:79, 4:87, 5:86, 6:83, 7:82, 8:88, 12:93, 13:91, 14:96, 15:98},
+  evening: {1:77, 2:78, 3:79, 4:87, 5:86, 6:216, 7:83, 8:82, 9:88, 13:93, 14:91, 15:96, 16:98},
+  prayer:  {0:66, 1:66, 2:69, 3:69, 4:69, 5:93},
+  sleep:   {0:105, 5:106, 6:106, 7:106, 8:104},
+  daily:   {0:1, 1:9, 2:178, 3:180, 4:16, 5:20, 6:21, 7:10, 8:11}
+};

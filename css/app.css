@@ -330,3 +330,5 @@ body[data-th] .mfull{background:none}
 .rcell.on{border-color:var(--gold)!important;box-shadow:0 0 0 2px var(--hlbg)}
 body[data-th=red] .sheet{background:#160609}body[data-th=graphite] .sheet{background:#1d1c1a}body[data-th=white] .sheet{background:#FFFCF5}
 .toast{bottom:calc(var(--safe-b) + 150px);max-width:calc(100% - 48px);text-align:center}
+.azv.notr .aztr,.azv.noru .azru{display:none}
+.cb.on{background:var(--acc);color:var(--btnTxt,#2a1606)}

@@ -14,7 +14,7 @@
     get(k, d) { try { const v = localStorage.getItem('af.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('af.' + k, JSON.stringify(v)); } catch (e) {} }
   };
-  const S = Object.assign({ wall: 'w6', city: AF.CITIES[0], method: 'UmmAlQura', madhab: 'Shafi', reciter: 'afs', lastSurah: 1, theme: 'glass', mtheme: 'same', hijri: false, zkRec: 'afs', qs: 28, qf: 'sch' }, store.get('settings', {}));
+  const S = Object.assign({ wall: 'w6', city: AF.CITIES[0], method: 'UmmAlQura', madhab: 'Shafi', reciter: 'afs', lastSurah: 1, theme: 'glass', mtheme: 'same', hijri: false, zkRec: 'afs', qs: 28, qf: 'sch', azs: 1, aztr: true, azru: true }, store.get('settings', {}));
   const saveS = () => store.set('settings', S);
   const QF = { sch: "'Scheherazade New'", amq: "'Amiri Quran'" };
   function applyQ() { const r = document.documentElement.style; r.setProperty('--qs', (S.qs || 28) + 'px'); r.setProperty('--qf', QF[S.qf] || QF.sch); }
@@ -136,6 +136,24 @@
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: ZK_T[cat], artist: zkRecFor(cat).ru, album: 'Al-Furqan', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
     updPlayers();
   }
+  const HISN = id => 'https://www.hisnmuslim.com/audio/ar/' + id + '.mp3';
+  function zkItemUrls(cat, k) {
+    const c = AF.AZKAR.find(x => x.id === cat), it = c && c.items[k]; if (!it) return [];
+    const au = (AF.AZ_AU[cat] || {})[k]; if (au) return [HISN(au)];
+    if (!it.q) return [];
+    const r0 = recById(S.reciter), r = r0.ea ? r0 : recById('afs');
+    if (it.q.includes(':')) { const [a, b] = it.q.split(':'); return [AYAH_AUDIO(r, +a, +b)]; }
+    const n = +it.q, cnt = { 112: 4, 113: 5, 114: 6 }[n] || 0;
+    return [AYAH_AUDIO(r, 1, 1)].concat(Array.from({ length: cnt }, (_, i) => AYAH_AUDIO(r, n, i + 1)));
+  }
+  function playZkItem(cat, k) {
+    const key = cat + '/' + k;
+    if (P.mode === 'zki' && P.zk === key) { audio.paused ? audio.play() : audio.pause(); return; }
+    const q = zkItemUrls(cat, k); if (!q.length) return toast('Для этого поминания нет озвучки');
+    Object.assign(P, { mode: 'zki', zk: key, queue: q, qi: 0, ayahs: null, ayahIdx: -1 });
+    audio.src = q[0]; audio.playbackRate = 1; audio.play().catch(() => toast('Не удалось воспроизвести'));
+    updPlayers();
+  }
   const recById = id => AF.RECITERS.find(r => r.id === id) || AF.RECITERS[0];
   function playSurah(n, recId) {
     const r = recById(recId || S.reciter); S.reciter = r.id; S.lastSurah = n; saveS();
@@ -157,7 +175,7 @@
     else if (P.mode === 'ayah' && P.ayahs) {
       if (r.ea) { P.reciter = r; audio.src = AYAH_AUDIO(r, P.surah, P.ayahs[Math.max(0, P.ayahIdx)].n); audio.playbackRate = P.rate; if (was) audio.play().catch(() => {}); mediaMeta(); }
       else { Object.assign(P, { mode: 'surah', reciter: r, ayahs: null, ayahIdx: -1 }); audio.src = r.server + pad3(P.surah) + '.mp3'; if (was) audio.play().catch(() => {}); hlAyah(); mediaMeta(); }
-    } else if (P.mode !== 'zk') P.reciter = null;
+    } else if (P.mode !== 'zk' && P.mode !== 'zki') P.reciter = null;
     updPlayers();
     if (/^#\/(player|listen)/.test(location.hash)) render(true);
   }
@@ -174,18 +192,19 @@
   function glide(el, to) {
     const from = el.scrollLeft, d = to - from; if (Math.abs(d) < 2) return;
     el.style.scrollSnapType = 'none'; const t0 = performance.now(), D = 340;
-    const st = t => { const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3); el.scrollLeft = from + d * e; if (p < 1) requestAnimationFrame(st); else { el.scrollLeft = to; el.style.scrollSnapType = ''; el.dispatchEvent(new Event('scroll')); } };
+    const st = t => { const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3); el.scrollLeft = from + d * e; if (p < 1) requestAnimationFrame(st); else { el.style.scrollSnapType = ''; el.scrollLeft = to; requestAnimationFrame(() => { if (Math.abs(el.scrollLeft - to) > 2) el.scrollLeft = to; el.dispatchEvent(new Event('scroll')); }); } };
     requestAnimationFrame(st);
   }
-  function toggle() { if (!audio.src || (P.mode === 'zk' && !location.hash.startsWith('#/az'))) { playSurah(S.lastSurah || 1); return; } audio.paused ? audio.play() : audio.pause(); }
+  function toggle() { if (!audio.src || ((P.mode === 'zk' || P.mode === 'zki') && !location.hash.startsWith('#/az'))) { playSurah(S.lastSurah || 1); return; } audio.paused ? audio.play() : audio.pause(); }
   function step(d) {
-    if (P.mode === 'zk') return;
+    if (P.mode === 'zk' || P.mode === 'zki') return;
     if (P.mode === 'ayah' && P.ayahs) { const i = P.ayahIdx + d; if (i >= 0 && i < P.ayahs.length) playAyahs(P.surah, P.ayahs, i); return; }
     const n = (P.surah || S.lastSurah || 1) + d; if (n >= 1 && n <= 114) playSurah(n);
   }
   audio.addEventListener('ended', () => {
     if (P.mode === 'ayah' && P.ayahs) { if (P.ayahIdx + 1 < P.ayahs.length) playAyahs(P.surah, P.ayahs, P.ayahIdx + 1); else { P.ayahIdx = -1; hlAyah(); updPlayers(); } return; }
     if (P.mode === 'zk') { updPlayers(); return; }
+    if (P.mode === 'zki') { if (P.queue && P.qi + 1 < P.queue.length) { P.qi++; audio.src = P.queue[P.qi]; audio.play().catch(() => {}); } else updPlayers(); return; }
     if (P.repeat) { audio.currentTime = 0; audio.play(); } else if (P.surah < 114) playSurah(P.surah + 1);
   });
   ['play', 'pause'].forEach(e => audio.addEventListener(e, updPlayers));
@@ -205,6 +224,7 @@
   }
   function updPlayers() {
     $$('[data-pp]').forEach(b => b.innerHTML = F(audio.paused ? PLAY : PAUSE, +b.dataset.pp || 20, b.dataset.c || 'currentColor'));
+    $$('[data-zki]').forEach(b => { const on = P.mode === 'zki' && P.zk === b.dataset.zki && !audio.paused; b.innerHTML = F(on ? PAUSE : PLAY, 20); b.classList.toggle('on', on); });
     $$('[data-zkpp]').forEach(b => { const on = P.mode === 'zk' && P.zk === b.dataset.zkpp && !audio.paused; b.innerHTML = F(on ? PAUSE : PLAY, +b.dataset.s || 18) + (b.dataset.lb ? `<span>${b.dataset.lb}</span>` : ''); b.classList.toggle('on', on); });
     $$('[data-ptitle]').forEach(e => { const sn = (store.get('c.surahs') || [])[(P.surah || S.lastSurah || 1) - 1]; e.textContent = (P.surah || S.lastSurah || 1) + '. ' + (sn ? sn.englishName : 'Аль-Фатиха'); });
     const cr = curRec();
@@ -332,11 +352,11 @@
     const W = mp.clientWidth - 36, H = mp.clientHeight - 12 - 8;
     const meas = document.createElement('div'); meas.className = 'mtxt qr mmeas'; meas.style.width = W + 'px'; document.body.appendChild(meas);
     const fits = h => { meas.innerHTML = h; return meas.scrollHeight <= H; };
-    const seg = (a, i, w, last) => `<span class="seg" data-s="${n}" data-ai="${i}">${esc(w)}${last ? ` <span class="am">﴿${AR_DIG(a.n)}﴾</span>` : ''}</span>`;
-    const scr = []; let pre = head, cur = '', pg = ayahs[0].page;
-    const flush = () => { if (pre || cur) scr.push({ p: pg, h: pre + cur }); pre = ''; cur = ''; };
+    const seg = (a, i, w, last) => `<span class="seg" data-s="${n}" data-ai="${i}">${esc(w)}${last ? `\u00A0<span class="am">﴿${AR_DIG(a.n)}﴾</span>` : ''}</span>`;
+    const scr = []; let pre = head, cur = '', pg = null;
+    const flush = () => { if (pre || cur) scr.push({ p: pg || ayahs[0].page, h: pre + cur }); pre = ''; cur = ''; pg = null; };
     ayahs.forEach((a, i) => {
-      if (a.page !== pg) { flush(); pg = a.page; }
+      if (pg == null) pg = a.page;
       const full = seg(a, i, a.ar, true);
       if (fits(pre + cur + ' ' + full)) { cur += ' ' + full; return; }
       let words = a.ar.split(' ');
@@ -344,6 +364,7 @@
         let lo = 1, hi = words.length, best = 0;
         while (lo <= hi) { const m = (lo + hi) >> 1; if (fits(pre + cur + ' ' + seg(a, i, words.slice(0, m).join(' '), m === words.length))) { best = m; lo = m + 1; } else hi = m - 1; }
         if (!best) { if (pre || cur) { flush(); pg = a.page; continue; } best = 1; }
+        if (pg == null) pg = a.page;
         cur += ' ' + seg(a, i, words.slice(0, best).join(' '), best === words.length); words = words.slice(best);
         if (words.length) { flush(); pg = a.page; }
       }
@@ -456,19 +477,19 @@
     const N = c.items.length; let idx = Math.max(0, Math.min(N - 1, +idx0 || 0)), cnt = 0;
     const T = c.items.map(it => ({ ar: it.ar, ru: it.ru, tr: it.tr, wait: !!it.q }));
     const RS = 150, RW = 7, RR = (RS - RW) / 2, RC = 2 * Math.PI * RR;
-    const hasAudio = !!zkFile(id);
     const inner = k => { const it = c.items[k], t = T[k];
       return `<div class="azin"><div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700">${esc(it.title || 'Поминание №' + (k + 1))}${it.n > 1 ? ' · ' + it.n + ' раз' : ''}</div>
-        ${t.wait ? '<div class="spin"></div>' : t.ar ? `<div class="azar" lang="ar" style="font-size:${t.ar.length > 400 ? 26 : t.ar.length > 160 ? 30 : 36}px">${esc(t.ar)}</div>` : ''}
-        ${t.tr ? `<div style="font-size:14.5px;font-weight:600;color:var(--gold);margin-top:4px;line-height:1.45">${esc(t.tr)}</div>` : ''}
-        ${t.wait ? '' : `<div style="font-size:15px;line-height:1.55;color:var(--text2);margin-top:8px">${esc(t.ru)}</div>`}
+        ${t.wait ? '<div class="spin"></div>' : t.ar ? `<div class="azar" lang="ar" style="font-size:calc(${t.ar.length > 400 ? 26 : t.ar.length > 160 ? 30 : 36}px * var(--azs,1))">${esc(t.ar)}</div>` : ''}
+        ${t.tr ? `<div class="aztr" style="font-size:calc(14.5px * var(--azs,1));font-weight:600;color:var(--gold);margin-top:4px;line-height:1.45">${esc(t.tr)}</div>` : ''}
+        ${t.wait ? '' : `<div class="azru" style="font-size:calc(15px * var(--azs,1));line-height:1.55;color:var(--text2);margin-top:8px">${esc(t.ru)}</div>`}
         <div style="display:inline-block;font-size:11.5px;color:var(--muted);margin-top:10px;padding:4px 10px;border-radius:10px;background:var(--chip)">Источник: ${esc(it.src)}</div></div>`; };
-    $('#azv').innerHTML = `${top(c.title, '#/azkar', `<span class="g pill pgpill" id="azl">${idx + 1} / ${N}</span>`)}
+    const azv = $('#azv'); const azOpt = () => { azv.style.setProperty('--azs', S.azs || 1); azv.classList.toggle('notr', !S.aztr); azv.classList.toggle('noru', !S.azru); }; azOpt();
+    azv.innerHTML = `${top(c.title, '#/azkar', `<span class="row" style="gap:8px"><span class="g pill pgpill" id="azl">${idx + 1} / ${N}</span><button class="ib g press" data-azm aria-label="Настройки текста">${I(IC.more, 20, 2)}</button></span>`)}
       <div class="segs" style="margin:0 2px 10px">${c.items.map(() => '<i></i>').join('')}</div>
       <div class="hcar" id="azc">${c.items.map((_, k) => `<div class="sl1 azs"><div class="gd azcard">${inner(k)}</div></div>`).join('')}</div>
       <button class="counter" id="cnt" aria-label="Считать"><div class="in gd"></div><svg class="ring" style="width:100%;height:100%" viewBox="0 0 ${RS} ${RS}" aria-hidden="true"><circle cx="${RS / 2}" cy="${RS / 2}" r="${RR}" fill="none" stroke="var(--track)" stroke-width="${RW}"/><circle id="rg" cx="${RS / 2}" cy="${RS / 2}" r="${RR}" fill="none" stroke-width="${RW}" stroke-linecap="round" transform="rotate(-90 ${RS / 2} ${RS / 2})"/></svg>
         <div class="v sh"><b id="cv">0</b><div class="muted" style="font-size:13px;margin-top:4px" id="cof"></div><div id="ch" style="font-size:11px;color:var(--gold);margin-top:6px"></div></div></button>
-      <div class="ctlr"><button class="cb sm press" data-reset aria-label="Сбросить">${I(IC.reset, 22, 2)}</button>${hasAudio ? `<button class="cb sm press" data-zkpp="${id}" data-s="20" aria-label="Слушать азкары"></button>` : ''}<button class="cb sm press" data-share aria-label="Поделиться">${I(IC.share, 22, 2)}</button></div>
+      <div class="ctlr"><button class="cb sm press" data-reset aria-label="Сбросить">${I(IC.reset, 22, 2)}</button><button class="cb sm press" data-zki="${id}/${idx}" aria-label="Слушать это поминание">${F(PLAY, 20)}</button><button class="cb sm press" data-share aria-label="Поделиться">${I(IC.share, 22, 2)}</button></div>
       <div class="navr"><button class="btn g press" style="flex:1" data-zprev>‹ Назад</button><button class="btn gold press" style="flex:2" data-znext>Следующее ›</button></div>`;
     const car = $('#azc'), slides = $$('.azs .azcard', car);
     // тексты сур и аятов подгружаются из сети
@@ -489,7 +510,8 @@
     };
     const setIdx = k => {
       idx = k; cnt = azProg(id)[k] || 0; $('#azl').textContent = (k + 1) + ' / ' + N;
-      $('[data-zprev]').disabled = k === 0; $('[data-znext]').innerHTML = k === N - 1 ? 'Готово ✓' : 'Следующее ›';
+      $('[data-zprev]').disabled = k === 0;
+      const zb = $('[data-zki]'); if (zb) { if (P.mode === 'zki' && P.zk !== id + '/' + k && !audio.paused) audio.pause(); zb.dataset.zki = id + '/' + k; zb.style.visibility = zkItemUrls(id, k).length ? '' : 'hidden'; } $('[data-znext]').innerHTML = k === N - 1 ? 'Готово ✓' : 'Следующее ›';
       const h = `#/az/${id}/${k}`; if (location.hash !== h) { history.replaceState(null, '', h); if (hist.length) hist[hist.length - 1] = h; }
       upd(false);
     };
@@ -505,7 +527,20 @@
       if (cnt >= it.n && idx < N - 1) { const at = idx; setTimeout(() => { if (idx === at && $('#azc') === car) goK(at + 1); }, 650); }
     };
     $('[data-reset]').onclick = () => { cnt = 0; setAzProg(id, idx, 0); upd(false); };
-    const zb = $(`[data-zkpp="${id}"]`); if (zb) zb.onclick = () => playZk(id);
+    $('[data-zki]').onclick = () => playZkItem(id, idx);
+    $('[data-azm]').onclick = () => {
+      const old = $('.sheetW'); if (old) old.remove();
+      const el = document.createElement('div'); el.className = 'sheetW';
+      const tg = (k, l) => `<button class="row press azopt" data-o="${k}" style="width:100%;justify-content:space-between;padding:14px 4px;border-bottom:1px solid var(--line)"><span style="font-size:15.5px">${l}</span><span class="sw ${S[k] ? 'on' : ''}"></span></button>`;
+      el.innerHTML = `<div class="sheetBg"></div><div class="sheet"><div class="sgrab"></div><div style="font-weight:700;font-size:17px;text-align:center;margin-bottom:10px">Текст азкаров</div>
+        <div class="row" style="justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line)"><span style="font-size:15.5px">Размер шрифта</span><span class="row" style="gap:10px"><button class="cb sm press" data-fs="-1" aria-label="Меньше" style="font-weight:700;font-size:18px">A−</button><b id="fsv" style="min-width:44px;text-align:center">${Math.round((S.azs || 1) * 100)}%</b><button class="cb sm press" data-fs="1" aria-label="Больше" style="font-weight:700;font-size:18px">A+</button></span></div>
+        ${tg('aztr', 'Транскрипция')}${tg('azru', 'Перевод')}<button class="btn gold press" data-cl style="width:100%;margin-top:14px">Готово</button></div>`;
+      document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+      const close = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 260); };
+      $('.sheetBg', el).onclick = close; $('[data-cl]', el).onclick = close;
+      $$('[data-fs]', el).forEach(b => b.onclick = () => { S.azs = Math.max(.8, Math.min(1.6, Math.round(((S.azs || 1) + .1 * +b.dataset.fs) * 10) / 10)); saveS(); azOpt(); $('#fsv', el).textContent = Math.round(S.azs * 100) + '%'; });
+      $$('[data-o]', el).forEach(b => b.onclick = () => { const k = b.dataset.o; S[k] = !S[k]; saveS(); azOpt(); $('.sw', b).classList.toggle('on', S[k]); });
+    };
     $('[data-share]').onclick = () => { const it = c.items[idx], t = T[idx]; const text = (t.ar ? t.ar + '\n\n' : '') + (t.tr ? t.tr + '\n\n' : '') + t.ru + '\n\nИсточник: ' + it.src + '\nAl-Furqan'; if (navigator.share) navigator.share({ text }).catch(() => {}); else if (navigator.clipboard) { navigator.clipboard.writeText(text); toast('Скопировано'); } };
     updPlayers();
   };
@@ -649,8 +684,8 @@
     <div class="wgrid">${AF.WALLS.map(w => `<button class="wall press ${S.wall === w.id ? 'on' : ''}" data-w="${w.id}" style="background-image:url(img/walls/${w.id}.jpg);background-position:${w.pos}" aria-label="${w.name}">${S.wall === w.id ? `<span class="ok">${I('<path d="M5 12l5 5 9-10"/>', 14, 3, '#2a1606')}</span>` : ''}</button>`).join('')}</div>`;
   };
   V.look.after = () => {
-    $$('[data-th]').forEach(b => b.onclick = () => { S.theme = b.dataset.th; saveS(); render(true); });
-    $$('[data-mt]').forEach(b => b.onclick = () => { S.mtheme = b.dataset.mt; saveS(); render(true); toast('Тема мусхафа сохранена'); });
+    $$('button[data-th]').forEach(b => b.onclick = () => { S.theme = b.dataset.th; saveS(); render(true); });
+    $$('button[data-mt]').forEach(b => b.onclick = () => { S.mtheme = b.dataset.mt; saveS(); render(true); toast('Тема мусхафа сохранена'); });
     $$('[data-qf]').forEach(b => b.onclick = () => { S.qf = b.dataset.qf; saveS(); applyQ(); render(true); });
     $$('[data-qs]').forEach(b => b.onclick = () => { S.qs = +b.dataset.qs; saveS(); applyQ(); render(true); });
     $('[data-hij]').onclick = () => { S.hijri = !S.hijri; saveS(); render(true); };
@@ -679,10 +714,10 @@
   };
 
   V.about = () => `${top('О приложении', '#/more')}<div class="gd" style="padding:18px;line-height:1.6;font-size:14px">
-    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.3</div></div>
+    <div style="text-align:center;margin-bottom:10px"><img src="img/mark.png" alt="" style="height:70px"><div style="font-weight:700;font-size:18px">Al-Furqan</div><div class="muted" style="font-size:12.5px">Версия 1.4</div></div>
     <b>Текст Корана:</b> «Усмани», через открытый сервис alquran.cloud (Tanzil).<br>
     <b>Перевод смыслов:</b> Эльмир Кулиев.<br>
-    <b>Аудио:</b> суры — mp3quran.net, аяты — everyayah.com; азкары: makkahlive.net (Internet Archive).<br>
+    <b>Аудио:</b> суры — mp3quran.net, аяты — everyayah.com; азкары: каждое поминание — hisnmuslim.com, целиком утро/вечер — makkahlive.net (Internet Archive).<br>
     <b>Шрифт Корана:</b> Scheherazade New (SIL, лицензия OFL).<br>
     <b>Имена Аллаха:</b> озвучка синтезом речи (голос Piper «kareem», арабский).<br>
     <b>Время намазов:</b> рассчитывается на телефоне по выбранному способу (библиотека Adhan).<br>
@@ -713,12 +748,13 @@
     }
     const fn = V[name] || V.home;
     const home = name === 'home' || !V[name];
+    document.body.onclick = null;
     document.body.className = home ? 'home' : name === 'player' ? 'player' : 'inner';
     if (S.theme !== 'glass') document.body.dataset.th = S.theme; else delete document.body.dataset.th;
     $('#dockHost').innerHTML = '';
     const app = $('#app'); app.innerHTML = `<div class="view ${soft === true ? '' : dir}">${fn(...args)}</div>`;
     drawNav(h); if (soft !== true) window.scrollTo(0, 0);
-    if (fn.after) fn.after(...args);
+    try { const r = fn.after && fn.after(...args); if (r && r.catch) r.catch(e => console.error(e)); } catch (e) { console.error(e); }
     updPlayers();
   }
   document.addEventListener('click', e => {

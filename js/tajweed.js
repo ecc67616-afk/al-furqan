@@ -31,9 +31,11 @@
 
   /* ---------- сравнение (по движку imam.py из HisnLabs Tajweed v2, Apache-2.0; перенесено на JS, только Хафс) ---------- */
   const LONG = new Set(['ا', 'ۥ', 'ۦ']), HAR = new Set(['َ', 'ُ', 'ِ']), ONSET = 3;
-  const MADD_RU = { NormalMaddRule: 'Естественный мадд', MonfaselMaddRule: 'Мадд мунфасыль (раздельный)', MottaselMaddRule: 'Мадд муттасыль (слитный)', MottaselMaddPauseRule: 'Мадд муттасыль при остановке', LazemMaddRule: 'Мадд лязим (обязательный)', AaredMaddRule: 'Мадд ʿарид (перед остановкой)', LeenMaddRule: 'Мадд лин (мягкий)' };
-  const VOW = { 'َ': 'фатха (а)', 'ُ': 'дамма (у)', 'ِ': 'касра (и)' };
-  const cnt = n => n ? n + (n === 1 ? ' счёт' : n < 5 ? ' счёта' : ' счётов') : 'без мадда';
+  /* замечания на языке приложения: M(русский, английский, арабский) */
+  const LG = (window.AF && AF.LANG) || 'ru', M = (ru, en, ar) => LG === 'en' ? en : LG === 'ar' ? ar : ru;
+  const MADD_RU = { NormalMaddRule: M('Естественный мадд', 'Natural madd', 'المد الطبيعي'), MonfaselMaddRule: M('Мадд мунфасыль (раздельный)', 'Madd munfasil (separated)', 'المد المنفصل'), MottaselMaddRule: M('Мадд муттасыль (слитный)', 'Madd muttasil (joined)', 'المد المتصل'), MottaselMaddPauseRule: M('Мадд муттасыль при остановке', 'Madd muttasil when stopping', 'المد المتصل عند الوقف'), LazemMaddRule: M('Мадд лязим (обязательный)', 'Madd lazim (necessary)', 'المد اللازم'), AaredMaddRule: M('Мадд ʿарид (перед остановкой)', 'Madd ʿarid (before a stop)', 'المد العارض للسكون'), LeenMaddRule: M('Мадд лин (мягкий)', 'Madd leen (soft)', 'مد اللين') };
+  const VOW = { 'َ': M('фатха (а)', 'fathah (a)', 'الفتحة'), 'ُ': M('дамма (у)', 'dammah (u)', 'الضمة'), 'ِ': M('касра (и)', 'kasrah (i)', 'الكسرة') };
+  const cnt = n => n ? (LG === 'en' ? n + (n === 1 ? ' count' : ' counts') : LG === 'ar' ? n + (n === 1 ? ' حركة' : n === 2 ? ' حركتان' : ' حركات') : n + (n === 1 ? ' счёт' : n < 5 ? ' счёта' : ' счётов')) : M('без мадда', 'no madd', 'بلا مد');
   const readable = s => strip(s).replace(/ۥ/g, 'و').replace(/ۦ/g, 'ي').replace(/[ں]/g, 'ن').replace(/۾/g, 'م').replace(/[ڇ۪ـٲؙۜ]/g, '') || s;
   function strip(s) { let o = ''; for (const c of s) { if (o && o[o.length - 1] === c) continue; o += c; } return [...o].filter(c => !LONG.has(c) && !'ںڇ۾'.includes(c)).join(''); }
   // редакционное расстояние с операциями (как Levenshtein.opcodes)
@@ -109,26 +111,26 @@
         if (n === 4 || n === 5) { if (unit) { const tc = dur(H, times, rs, re) / unit; n = tc >= 8.3 ? 6 : tc >= 7 ? 5 : 4; } else if (Math.max(...allowed) >= 6) n = Math.max(n, Math.min(6, Math.max(...allowed))); }
         (seen[rule] = seen[rule] || []).push([w, sym]);
         const near = allowed.reduce((p, a) => Math.abs(a - n) < Math.abs(p - n) ? a : p, allowed[0]);
-        if (n === 0 && !rule.startsWith('Leen')) add(w, rule, 'jali', MADD_RU[rule] + ': мадд пропущен, гласную нужно протянуть', hs, he);
-        else if (Math.abs(n - near) > 1 && !unsure(hs, he)) notes[w].push({ rule, sev: 'khafi', msg: MADD_RU[rule] + ': ' + cnt(n) + ' вместо ' + cnt(allowed.includes(golden) ? golden : near) });
+        if (n === 0 && !rule.startsWith('Leen')) add(w, rule, 'jali', MADD_RU[rule] + M(': мадд пропущен, гласную нужно протянуть', ': madd skipped, the vowel must be lengthened', ': سقط المد، ويجب مد الحرف'), hs, he);
+        else if (Math.abs(n - near) > 1 && !unsure(hs, he)) notes[w].push({ rule, sev: 'khafi', msg: MADD_RU[rule] + ': ' + cnt(n) + M(' вместо ', ' instead of ', ' بدل ') + cnt(allowed.includes(golden) ? golden : near) });
       } else if (kind === 'qalqalah') {
-        if (!H.slice(Math.max(0, hs - 1), he + 1).includes('ڇ')) add(w, 'qalqalah', 'khafi', 'Не слышно калькали на ' + (P[s - 1] || '') + ': звук должен «отскочить»', hs, he);
+        if (!H.slice(Math.max(0, hs - 1), he + 1).includes('ڇ')) add(w, 'qalqalah', 'khafi', M('Не слышно калькали на ', 'No qalqalah heard on ', 'لم تُسمع القلقلة على ') + (P[s - 1] || '') + M(': звук должен «отскочить»', ': the sound should “bounce”', ': يجب أن يضطرب الصوت'), hs, he);
       } else if (kind === 'ikhfa') {
         const [n] = run(H, hs, Math.max(he, hs + 1), 'ں');
-        if (n === 0 && H.slice(hs, he + 1).includes('ن')) add(w, 'ikhfa', 'khafi', 'Ихфа: нун прочитан ясно, а нужно скрыть его с гунной', hs, he);
-        else if (n && n < golden - 1) add(w, 'ikhfa', 'khafi', 'Ихфа: гунна слишком короткая', hs, he);
+        if (n === 0 && H.slice(hs, he + 1).includes('ن')) add(w, 'ikhfa', 'khafi', M('Ихфа: нун прочитан ясно, а нужно скрыть его с гунной', 'Ikhfa: nun read clearly; it should be hidden with ghunnah', 'إخفاء: أُظهرت النون، والصواب إخفاؤها مع الغنة'), hs, he);
+        else if (n && n < golden - 1) add(w, 'ikhfa', 'khafi', M('Ихфа: гунна слишком короткая', 'Ikhfa: ghunnah too short', 'إخفاء: الغنة قصيرة'), hs, he);
       } else if (kind === 'ikhfa_meem') {
-        if (!H.slice(Math.max(0, hs - 1), he + 1).includes('۾') && H.slice(hs, he + 1).includes('م')) add(w, 'ikhfa_meem', 'khafi', 'Ихфа мима: перед ب мим скрывается с гунной', hs, he);
+        if (!H.slice(Math.max(0, hs - 1), he + 1).includes('۾') && H.slice(hs, he + 1).includes('م')) add(w, 'ikhfa_meem', 'khafi', M('Ихфа мима: перед ب мим скрывается с гунной', 'Ikhfa of mim: before ب the mim is hidden with ghunnah', 'إخفاء شفوي: تُخفى الميم قبل الباء مع الغنة'), hs, he);
       } else if (kind === 'iqlab') {
-        if (!H.slice(Math.max(0, hs - 1), he + 1).includes('۾')) add(w, 'iqlab', 'khafi', 'Икляб: перед ب нун превращается в скрытый мим с гунной', hs, he);
+        if (!H.slice(Math.max(0, hs - 1), he + 1).includes('۾')) add(w, 'iqlab', 'khafi', M('Икляб: перед ب нун превращается в скрытый мим с гунной', 'Iqlab: before ب the nun becomes a hidden mim with ghunnah', 'إقلاب: تُقلب النون قبل الباء ميمًا مخفاة مع الغنة'), hs, he);
       } else if (kind === 'ghunnah' || kind === 'idgham_ghunnah') {
         const [n] = run(H, Math.max(0, hs - 1), Math.min(H.length, he + 1), ch);
-        if (kind === 'idgham_ghunnah' && ch !== 'ن' && moreNun(u, hs, he)) add(w, 'idgham', 'khafi', 'Идгам: нун прочитан, а нужно слить его с ' + readable(ch), hs, he);
-        else if (n < golden) add(w, kind, 'khafi', kind === 'ghunnah' ? 'Гунна короткая: тяните носовой звук 2 счёта' : 'Идгам с гунной: гунны не слышно', hs, he);
+        if (kind === 'idgham_ghunnah' && ch !== 'ن' && moreNun(u, hs, he)) add(w, 'idgham', 'khafi', M('Идгам: нун прочитан, а нужно слить его с ', 'Idgham: nun was read; it should merge into ', 'إدغام: نُطقت النون، والصواب إدغامها في ') + readable(ch), hs, he);
+        else if (n < golden) add(w, kind, 'khafi', kind === 'ghunnah' ? M('Гунна короткая: тяните носовой звук 2 счёта', 'Ghunnah too short: hold the nasal sound for 2 counts', 'الغنة قصيرة: امدد صوت الخيشوم حركتين') : M('Идгам с гунной: гунны не слышно', 'Idgham with ghunnah: no ghunnah heard', 'إدغام بغنة: لم تُسمع الغنة'), hs, he);
       } else if (kind === 'shadda' || kind === 'idgham') {
         const [n] = run(H, Math.max(0, hs - 1), Math.min(H.length, he + 1), ch);
-        if (kind === 'idgham' && moreNun(u, hs, he)) add(w, 'idgham', 'khafi', 'Идгам: нун прочитан, а нужно слить его с ' + readable(ch), hs, he);
-        else if (n === 1) add(w, 'shadda', 'jali', 'Не слышна шадда на букве ' + readable(ch), hs, he);
+        if (kind === 'idgham' && moreNun(u, hs, he)) add(w, 'idgham', 'khafi', M('Идгам: нун прочитан, а нужно слить его с ', 'Idgham: nun was read; it should merge into ', 'إدغام: نُطقت النون، والصواب إدغامها في ') + readable(ch), hs, he);
+        else if (n === 1) add(w, 'shadda', 'jali', M('Не слышна шадда на букве ', 'No shaddah heard on ', 'لم تُسمع الشدة على حرف ') + readable(ch), hs, he);
       }
     }
     for (const [tag, i1, i2, j1, j2] of opcodes(ref.p, heardS).blocks) {
@@ -141,27 +143,27 @@
       if (i1 < ONSET || edge.has(i1)) continue;
       const ec = strip(exp), gc = strip(got);
       if (ec === gc || unsure(j1, j2, minJ)) continue;
-      if (tag === 'replace' && ec.length === 1 && gc.length === 1 && HAR.has(ec) && HAR.has(gc)) notes[w].push({ rule: 'vowel', sev: 'jali', msg: 'Огласовка: ' + VOW[gc] + ' вместо ' + VOW[ec] });
-      else if (tag === 'replace') notes[w].push({ rule: 'letter', sev: 'jali', msg: 'Прочитано «' + readable(got) + '» вместо «' + readable(exp) + '»' });
-      else if (tag === 'delete') { if ([...exp].every(c => LONG.has(c) || HAR.has(c)) && exp.length === 1) continue; if (i2 >= P.length - 1) continue; /* последний звук записи часто обрезан */ notes[w].push({ rule: 'dropped', sev: 'jali', msg: 'Пропущен звук «' + readable(exp) + '»' }); }
+      if (tag === 'replace' && ec.length === 1 && gc.length === 1 && HAR.has(ec) && HAR.has(gc)) notes[w].push({ rule: 'vowel', sev: 'jali', msg: M('Огласовка: ', 'Vowel: ', 'الحركة: ') + VOW[gc] + M(' вместо ', ' instead of ', ' بدل ') + VOW[ec] });
+      else if (tag === 'replace') notes[w].push({ rule: 'letter', sev: 'jali', msg: M('Прочитано «', 'Read “', 'قُرئ «') + readable(got) + M('» вместо «', '” instead of “', '» بدل «') + readable(exp) + M('»', '”', '»') });
+      else if (tag === 'delete') { if ([...exp].every(c => LONG.has(c) || HAR.has(c)) && exp.length === 1) continue; if (i2 >= P.length - 1) continue; /* последний звук записи часто обрезан */ notes[w].push({ rule: 'dropped', sev: 'jali', msg: M('Пропущен звук «', 'Missing sound “', 'سقط الصوت «') + readable(exp) + M('»', '”', '»') }); }
       else if (tag === 'insert') {
         if (i1 === 0 || i1 === P.length) continue;
-        if ([...got].every(c => LONG.has(c))) { if (got.length >= 2) notes[w].push({ rule: 'madd_added', sev: 'khafi', msg: 'Гласная протянута там, где мадда нет' }); continue; }
+        if ([...got].every(c => LONG.has(c))) { if (got.length >= 2) notes[w].push({ rule: 'madd_added', sev: 'khafi', msg: M('Гласная протянута там, где мадда нет', 'A vowel was lengthened where there is no madd', 'مُدّ حرف في موضع لا مد فيه') }); continue; }
         if (got.length === 1 && HAR.has(got)) continue;
-        notes[w].push({ rule: 'added', sev: 'jali', msg: 'Лишний звук «' + readable(got) + '»' });
+        notes[w].push({ rule: 'added', sev: 'jali', msg: M('Лишний звук «', 'Extra sound “', 'صوت زائد «') + readable(got) + M('»', '”', '»') });
       }
     }
-    for (let k = 0; k < ref.sp.length; k++) { const [a, z] = ref.sp[k]; if (z > a && b[z] - b[a] <= Math.max(0, (z - a) >> 2)) notes[k] = [{ rule: 'word', sev: 'jali', msg: 'Слово не прозвучало' }]; }
+    for (let k = 0; k < ref.sp.length; k++) { const [a, z] = ref.sp[k]; if (z > a && b[z] - b[a] <= Math.max(0, (z - a) >> 2)) notes[k] = [{ rule: 'word', sev: 'jali', msg: M('Слово не прозвучало', 'The word was not heard', 'لم تُسمع الكلمة') }]; }
     for (const rule of ['MonfaselMaddRule', 'MottaselMaddRule', 'AaredMaddRule']) {
       const sn = seen[rule]; if (!sn || sn.length < 2) continue;
       const lens = sn.map(x => x[1]).filter(Boolean); if (!lens.length || Math.max(...lens) - Math.min(...lens) < 2) continue;
       const avg = Math.round(lens.reduce((a, c) => a + c, 0) / lens.length), w = sn.reduce((p, x) => Math.abs(x[1] - avg) > Math.abs(p[1] - avg) ? x : p)[0];
-      notes[w].push({ rule: rule + ':uneven', sev: 'khafi', msg: MADD_RU[rule] + ': держите одинаковую длину (' + lens.join(' / ') + ')' });
+      notes[w].push({ rule: rule + ':uneven', sev: 'khafi', msg: MADD_RU[rule] + M(': держите одинаковую длину (', ': keep the same length (', ': التزم مقدارًا واحدًا (') + lens.join(' / ') + ')' });
     }
     // слово, прочитанное совсем не так (много явных ошибок): одно понятное замечание вместо россыпи мелких
     for (let k = 0; k < W; k++) {
       const j = notes[k].filter(n => n.sev === 'jali' && n.rule !== 'word');
-      if (j.length >= 3) { const [a, z] = ref.sp[k], hw = readable(H.slice(b[a], b[z]).join('')); notes[k] = [{ rule: 'wordwrong', sev: 'jali', msg: 'Слово прочитано неверно' + (hw ? ': прозвучало «' + hw + '»' : '') }]; }
+      if (j.length >= 3) { const [a, z] = ref.sp[k], hw = readable(H.slice(b[a], b[z]).join('')); notes[k] = [{ rule: 'wordwrong', sev: 'jali', msg: M('Слово прочитано неверно', 'The word was read incorrectly', 'قُرئت الكلمة خطأً') + (hw ? M(': прозвучало «', ': heard “', ': سُمع «') + hw + M('»', '”', '»') : '') }]; }
     }
     return ref.w.map((word, k) => ({ word, ok: !notes[k].length, jali: notes[k].some(n => n.sev === 'jali'), notes: notes[k] }));
   }

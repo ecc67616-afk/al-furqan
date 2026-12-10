@@ -1,6 +1,6 @@
 /* Al-Furqan service worker: оболочка офлайн, данные Корана в кэше */
-const V = 'af-v23';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/data.js', 'js/names.js', 'js/adhan.umd.min.js', 'js/tajweed.js', 'js/tj-worker.js', 'js/rec-worklet.js', 'data/tajweed-lessons.json', 'manifest.webmanifest', 'img/mark.png','img/mark-ink.png',
+const V = 'af-v24';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/data.js', 'js/names.js', 'js/adhan.umd.min.js', 'js/tajweed.js', 'js/tj-worker.js', 'js/rec-worklet.js', 'data/tajweed-lessons.json', 'data/tajweed-lessons.en.json', 'data/tajweed-lessons.ar.json', 'js/i18n.js', 'js/i18n-data.js', 'js/names-i18n.js', 'js/quiz-i18n.js', 'manifest.webmanifest', 'img/mark.png','img/mark-ink.png',
   'img/ic/quran.png', 'img/ic/listen.png', 'img/ic/tasbih.png', 'img/ic/names.png', 'img/ic/kaaba.png', 'img/ic/quiz.png', 'img/ic/tajweed.png', 'img/ic/find.png',
   'img/walls/w6.jpg', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/manrope-cyrillic-400-normal.woff2', 'fonts/manrope-cyrillic-500-normal.woff2', 'fonts/manrope-cyrillic-600-normal.woff2', 'fonts/manrope-cyrillic-700-normal.woff2',

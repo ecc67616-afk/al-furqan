@@ -128,6 +128,17 @@ async def main():
             if 'Al-Mulk' not in await p2.inner_text('#app'): bad('устойчивость: «Повторить» не восстанавливает экран после обрыва сети')
         else: bad('устойчивость: нет кнопки «Повторить» при обрыве сети')
         await c2.close()
+        # языки: английский и арабский без русских остатков на всех экранах
+        for lg in ['en', 'ar']:
+            c3 = await b.new_context(viewport={'width': 393, 'height': 800}, service_workers='block'); p3 = await c3.new_page()
+            p3.on('pageerror', lambda e, lg=lg: bad(f'JS ({lg}): ' + str(e)))
+            await p3.goto(URL); await p3.evaluate(f"localStorage.setItem('af.lang', JSON.stringify('{lg}'))"); await p3.reload(); await p3.wait_for_timeout(1500)
+            if await p3.evaluate("document.documentElement.dir") != ('rtl' if lg == 'ar' else 'ltr'): bad(f'язык {lg}: неверное направление текста')
+            for h in ['#/', '#/more', '#/lang', '#/quran', '#/surah/2', '#/listen', '#/player', '#/azkar', '#/az/morning/8', '#/az/daily/3', '#/name/12', '#/quiz', '#/qz/salah', '#/qibla', '#/settings', '#/look', '#/tajweed', '#/lesson/11', '#/check/1/2', '#/find', '#/about', '#/ayah', '#/favorites']:
+                await p3.evaluate(f"location.hash='{h}'"); await p3.wait_for_timeout(1300)
+                left = await p3.evaluate("(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const o=[];let n;while(n=w.nextNode()){if(/[А-Яа-яЁё]/.test(n.nodeValue)&&n.parentElement.offsetParent!==null&&!n.parentElement.closest('[data-noi18n]')&&!/Русский/.test(n.nodeValue))o.push(n.nodeValue.trim().slice(0,60))}return o})()")
+                if left: bad(f'язык {lg} {h}: русский текст {left[:3]}')
+            await c3.close()
         await b.close()
 asyncio.run(main())
 print('ИТОГ:', 'ошибок нет' if not problems else f'{len(problems)} проблем'); sys.exit(1 if problems else 0)

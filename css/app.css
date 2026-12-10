@@ -411,3 +411,11 @@ mark.tjw{background:rgba(243,199,102,.22);color:var(--gold);border-radius:8px;pa
 .tjq{padding:16px}
 .tjq .opt{width:100%;text-align:left;padding:13px 14px;border-radius:14px;font-size:14.5px}
 .arin{font-family:var(--qf,"Scheherazade New"),"Amiri",serif;font-size:1.25em;line-height:1;unicode-bidi:isolate;direction:rtl}
+/* арабский интерфейс: справа налево; карусели листаются как прежде */
+[dir=rtl] body{font-family:Manrope,'Noto Naskh Arabic','Geeza Pro',Tahoma,sans-serif}
+[dir=rtl] .hcar{direction:ltr}[dir=rtl] .hcar>*{direction:rtl}
+[dir=rtl] .top [data-back] svg,[dir=rtl] .li>svg:last-child,[dir=rtl] .chkban>svg:last-child,[dir=rtl] .mbar [data-back] svg{transform:scaleX(-1)}
+[dir=rtl] [style*="text-align:left"]{text-align:right!important}
+[dir=rtl] .tile span,[dir=rtl] #nav span{letter-spacing:0}
+[dir=rtl] .count .lb{letter-spacing:0}
+[dir=rtl] .times,[dir=rtl] .ctl,[dir=rtl] .prog{direction:ltr}

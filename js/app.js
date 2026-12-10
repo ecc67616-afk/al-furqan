@@ -119,9 +119,10 @@
     return new adhan.PrayerTimes(coords, date || new Date(), p);
   }
   const hm = d => d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const SOON = 30 * 60e3; // за 30 минут до намаза ячейка начинает светиться
   function nextPrayer() {
     const now = new Date(); const t = times(now);
-    for (const [k, nm] of PR) { if (k !== 'sunrise' && t[k] > now) return { k, nm, at: t[k], cur: t.currentPrayer() }; }
+    for (const [k, nm] of PR) { if (k !== 'sunrise' && t[k] > now) { const c = t.currentPrayer(); return { k, nm, at: t[k], cur: c === 'none' ? 'isha' : c }; } }
     const tm = new Date(now.getTime() + 864e5); const t2 = times(tm);
     return { k: 'fajr', nm: 'Фаджр', at: t2.fajr, cur: 'isha' };
   }
@@ -282,7 +283,8 @@
 
   V.home = () => {
     const np = nextPrayer(), t = times();
-    const cells = PR.map(([k, nm]) => `<div class="c ${np.cur === k ? 'on' : ''}">${I(PRAYER_IC[k], 24, 1.7, np.cur === k ? 'var(--gold)' : 'var(--text)')}<span class="tm sh">${hm(t[k])}</span><span class="nm sh">${nm}</span><span class="bar"></span></div>`).join('');
+    const soon = np.at - new Date() <= SOON;
+    const cells = PR.map(([k, nm]) => `<div class="c ${np.cur === k ? 'on' : ''} ${np.k === k ? (soon ? 'nx soon' : 'nx') : ''}">${I(PRAYER_IC[k], 24, 1.7, np.cur === k || np.k === k ? 'var(--gold)' : 'var(--text)')}<span class="tm sh">${hm(t[k])}</span><span class="nm sh">${nm}</span><span class="bar"></span></div>`).join('');
     const tiles = [['quran', 'Коран', '#/quran'], ['listen', 'Слушать', '#/listen'], ['tasbih', 'Азкары', '#/azkar'], ['names', '99 имён', '#/names'], ['kaaba', 'Кааба', '#/qibla'], ['quiz', 'Викторина', '#/quiz'], ['tajweed', 'Таджвид', '#/tajweed'], ['find', 'Найти аят', '#/find']]
       .map(([i, l, h], k) => `<a href="${h}" class="tile g press a d${3 + (k > 3 ? 1 : 0)}"><img src="img/ic/${i}.png" alt=""><span class="sh">${l}</span></a>`).join('');
     const r = curRec();
@@ -303,7 +305,7 @@
   V.home.after = () => {
     clearInterval(ticker);
     let np = nextPrayer();
-    ticker = setInterval(() => { const el = $('#left'); if (!el) return clearInterval(ticker); const ms = np.at - new Date(); if (ms <= 0) { render(true); return; } el.textContent = fmtLeft(ms); }, 1000);
+    ticker = setInterval(() => { const el = $('#left'); if (!el) return clearInterval(ticker); const ms = np.at - new Date(); if (ms <= 0 || (ms <= SOON && !$('.pray .soon'))) { render(true); return; } el.textContent = fmtLeft(ms); }, 1000);
     surahList().then(updPlayers).catch(() => {});
   };
 

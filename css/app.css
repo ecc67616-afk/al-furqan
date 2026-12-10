@@ -86,6 +86,13 @@ body.inner #nav.g{background:rgba(20,14,10,.55)}
 .pray .nm{font-size:11.5px;color:var(--muted)}
 .pray .bar{width:22px;height:3px;border-radius:3px;background:transparent}
 .pray .on .tm,.pray .on .nm{color:var(--gold);font-weight:600}
+.pray .c{position:relative;border-radius:14px;padding:4px 0;transition:background .4s}
+.pray .nx .tm,.pray .nx .nm{color:var(--gold)}
+.pray .nx .bar{background:transparent;border:1px solid var(--gold);height:4px;width:18px;opacity:.7}
+.pray .soon{background:var(--hlbg);box-shadow:inset 0 0 0 1px var(--hl);animation:soonP 2.2s ease-in-out infinite}
+.pray .soon .bar{background:var(--gold);opacity:1;border:0;box-shadow:0 0 10px var(--gold)}
+@keyframes soonP{50%{box-shadow:inset 0 0 0 1px var(--hl),0 0 18px var(--hlbg)}}
+@media (prefers-reduced-motion:reduce){.pray .soon{animation:none}}
 .pray .on .bar{background:var(--gold);box-shadow:0 0 10px rgba(243,199,102,.8);animation:glow 3.2s ease-in-out infinite}
 @keyframes glow{0%,100%{opacity:.55}50%{opacity:1}}
 .mini{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px}

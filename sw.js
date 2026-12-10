@@ -1,12 +1,12 @@
 /* Al-Furqan service worker: оболочка офлайн, данные Корана в кэше */
-const V = 'af-v21';
+const V = 'af-v22';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/data.js', 'js/names.js', 'js/adhan.umd.min.js', 'js/tajweed.js', 'js/tj-worker.js', 'js/rec-worklet.js', 'data/tajweed-lessons.json', 'manifest.webmanifest', 'img/mark.png','img/mark-ink.png',
-  'img/ic/quran.png', 'img/ic/listen.png', 'img/ic/tasbih.png', 'img/ic/names.png', 'img/ic/kaaba.png', 'img/ic/quiz.png',
+  'img/ic/quran.png', 'img/ic/listen.png', 'img/ic/tasbih.png', 'img/ic/names.png', 'img/ic/kaaba.png', 'img/ic/quiz.png', 'img/ic/tajweed.png', 'img/ic/find.png',
   'img/walls/w6.jpg', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/manrope-cyrillic-400-normal.woff2', 'fonts/manrope-cyrillic-500-normal.woff2', 'fonts/manrope-cyrillic-600-normal.woff2', 'fonts/manrope-cyrillic-700-normal.woff2',
   'fonts/manrope-latin-400-normal.woff2', 'fonts/manrope-latin-500-normal.woff2', 'fonts/manrope-latin-600-normal.woff2', 'fonts/manrope-latin-700-normal.woff2',
   'fonts/amiri-arabic-400-normal.woff2', 'fonts/amiri-arabic-700-normal.woff2', 'fonts/amiri-quran-arabic-400-normal.woff2', 'fonts/scheherazade-new-arabic-400-normal.woff2', 'fonts/scheherazade-new-arabic-700-normal.woff2'];
-const IMGS = ['img/rec/afs.jpg', 'img/rec/ajm.jpg', 'img/rec/bst.jpg', 'img/rec/dsr.jpg', 'img/rec/gmd.jpg', 'img/rec/hsr.jpg', 'img/rec/lhd.jpg', 'img/rec/mhr.jpg', 'img/rec/mns.jpg', 'img/rec/qtm.jpg', 'img/rec/sds.jpg', 'img/rec/shr.jpg', 'img/rec/shtr.jpg', 'img/rec/sld.jpg', 'img/rec/sqr.jpg', 'img/ic/kaaba.png', 'img/ic/listen.png', 'img/ic/names.png', 'img/ic/quiz.png', 'img/ic/quran.png', 'img/ic/tasbih.png'];
+const IMGS = ['img/rec/afs.jpg', 'img/rec/ajm.jpg', 'img/rec/bst.jpg', 'img/rec/dsr.jpg', 'img/rec/gmd.jpg', 'img/rec/hsr.jpg', 'img/rec/lhd.jpg', 'img/rec/mhr.jpg', 'img/rec/mns.jpg', 'img/rec/qtm.jpg', 'img/rec/sds.jpg', 'img/rec/shr.jpg', 'img/rec/shtr.jpg', 'img/rec/sld.jpg', 'img/rec/sqr.jpg', 'img/ic/kaaba.png', 'img/ic/listen.png', 'img/ic/names.png', 'img/ic/quiz.png', 'img/ic/quran.png', 'img/ic/tasbih.png', 'img/ic/tajweed.png', 'img/ic/find.png'];
 const KEEP = [V, 'af-api', 'af-run', 'af-tj'];
 // модуль проверки чтения (модель ~23 МБ, движок, эталоны аятов) хранится отдельно и не перекачивается при обновлениях приложения
 const TJ = /\/(models|vendor\/ort|data\/qps)\//;

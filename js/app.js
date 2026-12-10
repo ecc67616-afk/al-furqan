@@ -283,8 +283,8 @@
   V.home = () => {
     const np = nextPrayer(), t = times();
     const cells = PR.map(([k, nm]) => `<div class="c ${np.cur === k ? 'on' : ''}">${I(PRAYER_IC[k], 24, 1.7, np.cur === k ? 'var(--gold)' : 'var(--text)')}<span class="tm sh">${hm(t[k])}</span><span class="nm sh">${nm}</span><span class="bar"></span></div>`).join('');
-    const tiles = [['quran', 'Коран', '#/quran'], ['listen', 'Слушать', '#/listen'], ['tasbih', 'Азкары', '#/azkar'], ['names', '99 имён', '#/names'], ['kaaba', 'Кааба', '#/qibla'], ['quiz', 'Викторина', '#/quiz']]
-      .map(([i, l, h], k) => `<a href="${h}" class="tile g press a d${3 + (k > 2 ? 1 : 0)}"><img src="img/ic/${i}.png" alt=""><span class="sh">${l}</span></a>`).join('');
+    const tiles = [['quran', 'Коран', '#/quran'], ['listen', 'Слушать', '#/listen'], ['tasbih', 'Азкары', '#/azkar'], ['names', '99 имён', '#/names'], ['kaaba', 'Кааба', '#/qibla'], ['quiz', 'Викторина', '#/quiz'], ['tajweed', 'Таджвид', '#/tajweed'], ['find', 'Найти аят', '#/find']]
+      .map(([i, l, h], k) => `<a href="${h}" class="tile g press a d${3 + (k > 3 ? 1 : 0)}"><img src="img/ic/${i}.png" alt=""><span class="sh">${l}</span></a>`).join('');
     const r = curRec();
     return `<div class="homeWrap"><div class="hhead"><img class="logo" src="img/mark.png" alt="Al-Furqan"><a href="#/settings" class="pill g press sh">${I(IC.pin, 16, 1.8, 'var(--gold)')}${esc(S.city.name)}</a></div>
       <div class="count sh"><span class="lb">до ${np.nm === 'Фаджр' ? 'Фаджра' : np.nm === 'Зухр' ? 'Зухра' : np.nm === 'Аср' ? 'Асра' : np.nm === 'Магриб' ? 'Магриба' : 'Иши'} · ${hm(np.at)}</span><span class="n" id="left">${fmtLeft(np.at - new Date())}</span></div>

@@ -945,8 +945,67 @@
   /* ещё, настройки, обои, избранное */
   V.more = () => `${top('Ещё', '#/')}<div class="stack a" style="gap:8px">${[
     ['#/favorites', IC.bm, 'Избранное', 'Сохранённые аяты'], ['#/look', IC.img, 'Оформление', 'Тема, мусхаф, обои, дата по хиджре'], ['#/settings', IC.pin, 'Город и намазы', 'Местоположение, способ расчёта'],
-    ['#/qibla', IC.compass, 'Кибла', 'Направление на Каабу'], ['#/tajweed', IC.quran || IC.bm, 'Уроки таджвида', '14 уроков с примерами, озвучкой и тестами'], ['#/check', IC.mic, 'Проверь себя', 'Чтение Корана с проверкой ошибок'], ['#/find', IC.search, 'Найти аят голосом', 'Прочитайте отрывок, и приложение найдёт аят'], ['#/quiz', IC.quiz, 'Викторина', 'Проверьте знания'], ['#/lang', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/>', 'Язык', 'Русский, English, العربية'], ['#/about', IC.info, 'О приложении', 'Источники и переводы']
+    ['#/adhan', '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>', 'Азан', 'Звук азана в момент намаза'], ['#/qibla', IC.compass, 'Кибла', 'Направление на Каабу'], ['#/tajweed', IC.quran || IC.bm, 'Уроки таджвида', '14 уроков с примерами, озвучкой и тестами'], ['#/check', IC.mic, 'Проверь себя', 'Чтение Корана с проверкой ошибок'], ['#/find', IC.search, 'Найти аят голосом', 'Прочитайте отрывок, и приложение найдёт аят'], ['#/quiz', IC.quiz, 'Викторина', 'Проверьте знания'], ['#/lang', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/>', 'Язык', 'Русский, English, العربية'], ['#/about', IC.info, 'О приложении', 'Источники и переводы']
   ].map(([h, ic, t, s]) => `<a href="${h}" class="g li press"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--chip);flex:none">${I(ic, 21, 1.6, 'var(--gold)')}</span><div class="grow"><div class="tt">${t}</div><div class="st">${s}</div></div>${I(IC.chev, 18, 1.8, 'var(--dim)')}</a>`).join('')}</div>`;
+
+  /* ---------- азан: в приложении для Android звучит по расписанию даже при закрытом приложении; на сайте — пока открыт ---------- */
+  const NAT = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+  const LN = NAT && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
+  const APK = 'https://ecc67616-afk.github.io/al-furqan/app/al-furqan.apk';
+  const AZV = [
+    { id: 'beautiful', ru: 'Азан 1 · мелодичный', en: 'Adhan 1 · melodic', ar: 'الأذان ١ · بنغمة هادئة', by: 'Adam-synagda · CC0' },
+    { id: 'madinah', ru: 'Азан в Мечети Пророка', en: "Adhan at the Prophet's Mosque", ar: 'الأذان في المسجد النبوي', by: 'ejaz215 (Freesound) · CC BY 3.0' },
+    { id: 'aaqib', ru: 'Азан 2 · Акиб Азиз', en: 'Adhan 2 · Aaqib Azeez', ar: 'الأذان ٢ · عاقب عزيز', by: 'Atcovi · CC0' },
+    { id: 'short', ru: 'Короткий азан', en: 'Short adhan', ar: 'أذان قصير', by: 'Aishatu98 · CC0' }
+  ];
+  const AZP = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  const azS = () => Object.assign({ on: false, v: 'beautiful', p: { fajr: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1 } }, S.azan || {});
+  const azName = v => (AZV.find(x => x.id === v) || AZV[0])[LG] || AZV[0].ru;
+  const PRN = k => { const r = PR.find(x => x[0] === k); return r ? AF.t(r[1]) : k; };
+  const azTitle = k => LG === 'en' ? 'Time for ' + PRN(k) : LG === 'ar' ? 'حان وقت صلاة ' + PRN(k) : 'Время намаза ' + PRN(k);
+  async function azSchedule() {
+    if (!LN) return;
+    const a = azS();
+    try {
+      const pend = await LN.getPending(); if (pend && pend.notifications && pend.notifications.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
+      if (!a.on) return;
+      const perm = await LN.checkPermissions(); if (perm.display !== 'granted') { const r = await LN.requestPermissions(); if (r.display !== 'granted') return; }
+      const ch = 'adhan_' + a.v + '_v1';
+      await LN.createChannel({ id: ch, name: LG === 'en' ? 'Adhan' : LG === 'ar' ? 'الأذان' : 'Азан', description: azName(a.v), importance: 5, visibility: 1, sound: 'adhan_' + a.v + '.mp3', vibration: true });
+      const list = [], now = Date.now();
+      for (let d = 0; d < 7; d++) { const day = new Date(); day.setDate(day.getDate() + d); const t = times(day);
+        AZP.forEach((k, i) => { if (!a.p[k]) return; const at = t[k]; if (at.getTime() > now + 5000) list.push({ id: 100 + d * 10 + i, title: azTitle(k), body: hm(at) + ' · ' + AF.t(S.city.name), schedule: { at, allowWhileIdle: true }, channelId: ch, smallIcon: 'ic_stat_adhan' }); }); }
+      if (list.length) await LN.schedule({ notifications: list });
+    } catch (e) { console.error('azan', e); }
+  }
+  /* на сайте: азан звучит, если приложение открыто в момент намаза */
+  const azAudio = new Audio(); azAudio.preload = 'none';
+  setInterval(() => {
+    const a = azS(); if (NAT || !a.on || document.hidden) return;
+    const t = times(), now = Date.now();
+    AZP.forEach(k => { if (!a.p[k]) return; const at = t[k].getTime(); const key = 'azp.' + k + '.' + today(); if (now >= at && now - at < 90e3 && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, 1); try { audio.pause(); } catch (e) {} azAudio.src = 'audio/adhan/' + a.v + '.mp3'; azAudio.play().catch(() => {}); toast(azTitle(k)); } });
+  }, 15000);
+  let azPrev = null;
+  V.adhan = () => { const a = azS();
+    return `${top('Азан', '#/more')}
+    <button class="gd row press" data-azon style="width:100%;padding:16px;text-align:left"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--chip);flex:none">${I('<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>', 21, 1.7, 'var(--gold)')}</span><div class="grow" style="margin:0 10px"><div style="font-weight:600">Включить азан</div><div class="muted" style="font-size:12.5px;margin-top:2px">Азан прозвучит в момент каждого намаза</div></div><span class="sw ${a.on ? 'on' : ''}"></span></button>
+    <div class="sec sh">Выбор азана</div>
+    <div class="stack" style="gap:8px">${AZV.map(v => `<div class="g li adv ${a.v === v.id ? 'on' : ''}" data-azv="${v.id}" style="cursor:pointer"><button class="cb sm press" data-azpl="${v.id}" aria-label="Послушать">${F(PLAY, 18)}</button><div class="grow" style="margin:0 6px"><div class="tt" data-noi18n>${esc(v[LG] || v.ru)}</div><div class="st" data-noi18n>${esc(v.by)}</div></div>${a.v === v.id ? `<span style="width:26px;height:26px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;flex:none">${I('<path d="M5 12l5 5 9-10"/>', 14, 3, '#2a1606')}</span>` : ''}</div>`).join('')}</div>
+    <div class="sec sh">Для каких намазов</div>
+    <div class="chips">${AZP.map(k => `<button class="chip g press ${a.p[k] ? 'on' : ''}" data-azp="${k}">${PR.find(x => x[0] === k)[1]}</button>`).join('')}</div>
+    <div class="gd" style="padding:14px 16px;margin-top:14px;font-size:13.5px;line-height:1.5">${NAT ? `Азан прозвучит в момент намаза, даже если приложение закрыто. Время считается по выбранному городу.<div id="azex"></div>` : `Сейчас азан звучит, только пока приложение открыто. Чтобы он звучал всегда, даже при закрытом приложении, установите приложение для Android.<a class="btn gold press" href="${APK}" style="width:100%;margin-top:12px">${I(IC.dl, 18, 2.2, '#2a1606')} Скачать приложение для Android</a>`}</div>`; };
+  V.adhan.after = async () => {
+    const save = a => { S.azan = a; saveS(); azSchedule(); };
+    $('[data-azon]').onclick = () => { const a = azS(); a.on = !a.on; save(a); render(true); toast(a.on ? 'Азан включён' : 'Азан выключен'); };
+    $$('[data-azv]').forEach(el => el.onclick = e => { if (e.target.closest('[data-azpl]')) return; const a = azS(); a.v = el.dataset.azv; save(a); render(true); });
+    $$('[data-azp]').forEach(b => b.onclick = () => { const a = azS(); a.p[b.dataset.azp] = a.p[b.dataset.azp] ? 0 : 1; save(a); b.classList.toggle('on', !!a.p[b.dataset.azp]); });
+    $$('[data-azpl]').forEach(b => b.onclick = () => { const v = b.dataset.azpl;
+      if (azPrev === v && !azAudio.paused) { azAudio.pause(); return; }
+      try { audio.pause(); } catch (e) {} azPrev = v; azAudio.src = 'audio/adhan/' + v + '.mp3'; azAudio.play().catch(() => toast('Не удалось воспроизвести, проверьте интернет')); $$('[data-azpl]').forEach(x => x.innerHTML = F(x === b ? PAUSE : PLAY, 18)); });
+    azAudio.onpause = azAudio.onended = () => $$('[data-azpl]').forEach(x => x.innerHTML = F(PLAY, 18));
+    if (LN && LN.checkExactNotificationSetting) { try { const ex = await LN.checkExactNotificationSetting(); if (ex && ex.exact_alarm !== 'granted' && $('#azex')) { $('#azex').innerHTML = `<div style="margin-top:10px;color:var(--gold)">Разрешите точные будильники, чтобы азан звучал минута в минуту</div><button class="btn g press" id="azexb" style="width:100%;margin-top:8px">Разрешить</button>`; $('#azexb').onclick = async () => { try { await LN.changeExactNotificationSetting(); } catch (e) {} azSchedule(); }; } } catch (e) {} }
+  };
+  if (NAT) { azSchedule(); document.addEventListener('visibilitychange', () => { if (!document.hidden) azSchedule(); }); }
 
   V.lang = () => `${top('Язык приложения', '#/more')}<div class="stack a" style="gap:8px">${[['ru', 'Русский', 'Russian'], ['en', 'English', 'English'], ['ar', 'العربية', 'Arabic']].map(([k, nm, sub]) => `<button class="g li press" data-lang="${k}" data-noi18n style="width:100%;text-align:start"><div class="grow"><div class="tt" ${k === 'ar' ? 'lang="ar" dir="rtl"' : ''}>${nm}</div><div class="st">${sub}</div></div>${LG === k ? `<span class="ok" style="width:26px;height:26px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center">${I('<path d="M5 12l5 5 9-10"/>', 14, 3, '#2a1606')}</span>` : ''}</button>`).join('')}</div>`;
   V.lang.after = () => $$('[data-lang]').forEach(b => b.onclick = () => { if (b.dataset.lang !== LG) AF.setLang(b.dataset.lang); });
@@ -1021,7 +1080,7 @@
   const hist = []; let navDir = null;
   const ROOTS = ['#/', '#/quran', '#/ayah', '#/azkar', '#/more'];
   function render(soft) {
-    clearInterval(ticker); stopSay(); stopCheck(); { const sh = $('.sheetW'); if (sh) sh.remove(); }
+    clearInterval(ticker); stopSay(); stopCheck(); try { azAudio.pause(); } catch (e) {} { const sh = $('.sheetW'); if (sh) sh.remove(); }
     if (orientH) { window.removeEventListener('deviceorientationabsolute', orientH, true); window.removeEventListener('deviceorientation', orientH, true); orientH = null; }
     const h = location.hash.split('?')[0] || '#/'; const parts = h.replace(/^#\/?/, '').split('/'); const name = parts[0] || 'home'; const args = parts.slice(1);
     let dir = 'tab';

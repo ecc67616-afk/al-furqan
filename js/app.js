@@ -297,8 +297,10 @@
 
   V.home = () => {
     const np = nextPrayer(), t = times();
+    // одна подсветка на табло: за 30 минут до намаза светится он; иначе — намаз, время которого идёт сейчас; после восхода — следующий (Зухр)
     const soon = np.at - new Date() <= SOON;
-    const cells = PR.map(([k, nm]) => `<div class="c ${np.cur === k ? 'on' : ''} ${np.k === k ? (soon ? 'nx soon' : 'nx') : ''}">${I(PRAYER_IC[k], 24, 1.7, np.cur === k || np.k === k ? 'var(--gold)' : 'var(--text)')}<span class="tm sh">${hm(t[k])}</span><span class="nm sh">${nm}</span><span class="bar"></span></div>`).join('');
+    const hk = soon ? np.k : (np.cur && np.cur !== 'sunrise' && np.cur !== 'none' ? np.cur : np.k);
+    const cells = PR.map(([k, nm]) => `<div class="c ${hk === k ? (soon ? 'on soon' : 'on') : ''}">${I(PRAYER_IC[k], 24, 1.7, hk === k ? 'var(--gold)' : 'var(--text)')}<span class="tm sh">${hm(t[k])}</span><span class="nm sh">${nm}</span><span class="bar"></span></div>`).join('');
     const tiles = [['quran', 'Коран', '#/quran'], ['listen', 'Слушать', '#/listen'], ['tasbih', 'Азкары', '#/azkar'], ['names', '99 имён', '#/names'], ['kaaba', 'Кааба', '#/qibla'], ['quiz', 'Викторина', '#/quiz'], ['tajweed', 'Таджвид', '#/tajweed'], ['find', 'Найти аят', '#/find']]
       .map(([i, l, h], k) => `<a href="${h}" class="tile g press a d${3 + (k > 3 ? 1 : 0)}"><img src="img/ic/${i}.png" alt=""><span class="sh">${l}</span></a>`).join('');
     const r = curRec();
@@ -507,8 +509,8 @@
     let ai = Math.min(data.length - 1, Math.max(0, (+an || 1) - 1));
     const ay = data[ai], W = ay.w.length;
     $('#cka').innerHTML = data.map((_, k) => `<option value="${k + 1}"${k === ai ? ' selected' : ''}>Аят ${k + 1} из ${data.length}</option>`).join('');
-    $('#cks').onchange = e => location.replace('#/check/' + e.target.value + '/1');
-    $('#cka').onchange = e => location.replace('#/check/' + n + '/' + e.target.value);
+    $('#cks').onchange = e => { navSoft = true; location.replace('#/check/' + e.target.value + '/1'); };
+    $('#cka').onchange = e => { navSoft = true; location.replace('#/check/' + n + '/' + e.target.value); };
     let hide = store.get('ckHide', false);
     stopCheck(); const ck = CK = { rec: null, au: new Audio(), parts: [], busy: Promise.resolve(), reach: -1, res: null, on: false };
     const setSt = t => { const e = $('#ckst'); if (e) e.textContent = t; };
@@ -574,7 +576,7 @@
     $('#ckp').onclick = () => { if (ck.on) finish(); try { audio.pause(); } catch (e) {} ck.au.src = AYAH_AUDIO(rr, n, ai + 1); ck.au.play().catch(() => toast('Не удалось воспроизвести, проверьте интернет')); setSt(AF.tx('Читает ' + rn(rr))); };
     $('#ckr').onclick = e => { const el = e.target.closest('[data-k]'); if (!el) return; const w = $('#ckt [data-k="' + el.dataset.k + '"]'); if (w) { w.classList.add('flash'); setTimeout(() => w.classList.remove('flash'), 900); } };
     const nx = ai + 1 < data.length ? `#/check/${n}/${ai + 2}` : n < 114 ? `#/check/${n + 1}/1` : '';
-    if (nx) $('#ckn').onclick = () => location.replace(nx); else $('#ckn').style.display = 'none';
+    if (nx) $('#ckn').onclick = () => { navSoft = true; location.replace(nx); }; else $('#ckn').style.display = 'none';
   };
 
   /* ---------- найти аят голосом (та же модель, работает на телефоне) ---------- */
@@ -1001,7 +1003,10 @@
     $$('[data-azp]').forEach(b => b.onclick = () => { const a = azS(); a.p[b.dataset.azp] = a.p[b.dataset.azp] ? 0 : 1; save(a); b.classList.toggle('on', !!a.p[b.dataset.azp]); });
     $$('[data-azpl]').forEach(b => b.onclick = () => { const v = b.dataset.azpl;
       if (azPrev === v && !azAudio.paused) { azAudio.pause(); return; }
-      try { audio.pause(); } catch (e) {} azPrev = v; azAudio.src = 'audio/adhan/' + v + '.mp3'; azAudio.play().catch(() => toast('Не удалось воспроизвести, проверьте интернет')); $$('[data-azpl]').forEach(x => x.innerHTML = F(x === b ? PAUSE : PLAY, 18)); });
+      try { audio.pause(); } catch (e) {} azPrev = v; azAudio.src = 'audio/adhan/' + v + '.mp3';
+      // прерванный запуск (нажали другой азан или паузу) — не ошибка; при настоящем сбое одна повторная попытка
+      const go = (n) => azAudio.play().catch(e => { if (!e || e.name === 'AbortError' || azPrev !== v) return; if (n) { azAudio.load(); setTimeout(() => go(0), 600); } else if (!navigator.onLine) toast('Нет интернета: азан загрузится, когда появится связь'); });
+      go(1); $$('[data-azpl]').forEach(x => x.innerHTML = F(x === b ? PAUSE : PLAY, 18)); });
     azAudio.onpause = azAudio.onended = () => $$('[data-azpl]').forEach(x => x.innerHTML = F(PLAY, 18));
     if (LN && LN.checkExactNotificationSetting) { try { const ex = await LN.checkExactNotificationSetting(); if (ex && ex.exact_alarm !== 'granted' && $('#azex')) { $('#azex').innerHTML = `<div style="margin-top:10px;color:var(--gold)">Разрешите точные будильники, чтобы азан звучал минута в минуту</div><button class="btn g press" id="azexb" style="width:100%;margin-top:8px">Разрешить</button>`; $('#azexb').onclick = async () => { try { await LN.changeExactNotificationSetting(); } catch (e) {} azSchedule(); }; } } catch (e) {} }
   };
@@ -1073,17 +1078,18 @@
   const NAVS = [['#/', 'Главная', IC.home], ['#/quran', 'Коран', IC.book], ['#/ayah', 'Аят дня', IC.moon], ['#/azkar', 'Азкары', IC.zikr], ['#/more', 'Ещё', IC.more]];
   function drawNav(h) {
     const k = h === '#/' || h === '' ? 0 : NAVS.findIndex(n => n[0] !== '#/' && h.startsWith(n[0]));
-    $('#nav').innerHTML = `<span class="hl" style="left:calc(${(Math.max(0, k) + .5) * 20}% - 35px);${k < 0 ? 'opacity:0' : ''}"></span>` + NAVS.map(([href, t, ic], i) => `<a href="${href}" class="${i === k ? 'on' : ''}">${I(ic, 24, 1.6)}<span>${t}</span></a>`).join('');
+    $('#nav').innerHTML = NAVS.map(([href, t, ic], i) => `<a href="${href}" class="${i === k ? 'on' : ''}">${I(ic, 24, 1.6)}<span>${t}</span></a>`).join('');
   }
   function go(h) { location.hash = h; }
   /* история переходов: направление анимации и кнопка «назад» */
-  const hist = []; let navDir = null;
+  const hist = []; let navDir = null, navSoft = false;
   const ROOTS = ['#/', '#/quran', '#/ayah', '#/azkar', '#/more'];
   function render(soft) {
     clearInterval(ticker); stopSay(); stopCheck(); try { azAudio.pause(); } catch (e) {} { const sh = $('.sheetW'); if (sh) sh.remove(); }
     if (orientH) { window.removeEventListener('deviceorientationabsolute', orientH, true); window.removeEventListener('deviceorientation', orientH, true); orientH = null; }
     const h = location.hash.split('?')[0] || '#/'; const parts = h.replace(/^#\/?/, '').split('/'); const name = parts[0] || 'home'; const args = parts.slice(1);
     let dir = 'tab';
+    if (navSoft) { navSoft = false; soft = true; if (hist.length) hist[hist.length - 1] = h; else hist.push(h); }
     if (soft !== true) {
       const prev = hist[hist.length - 1];
       if (navDir) { dir = navDir; if (prev !== h) { if (hist.length) hist[hist.length - 1] = h; else hist.push(h); } }

@@ -136,7 +136,7 @@
     ['Перевод смыслов: Э. Кулиев', 'Translation: Saheeh International', 'التفسير الميسر'],
     ['Азан', 'Adhan', 'الأذان'], ['Звук азана в момент намаза', 'Adhan sound at prayer time', 'صوت الأذان عند دخول الوقت'],
     ['Включить азан', 'Turn on adhan', 'تفعيل الأذان'], ['Азан прозвучит в момент каждого намаза', 'The adhan will sound at every prayer time', 'سيُرفع الأذان عند دخول وقت كل صلاة'],
-    ['Выбор азана', 'Choose adhan', 'اختيار الأذان'], ['Для каких намазов', 'For which prayers', 'لأي الصلوات'],
+    ['Выбор азана', 'Choose adhan', 'اختيار الأذان'], ['Азан на Фаджр', 'Fajr adhan', 'أذان الفجر'], ['В азане Фаджра есть слова «ас-саляту хайрун мин ан-наум»', 'The Fajr adhan includes «as-salatu khayrun min an-nawm»', 'يتضمن أذان الفجر عبارة «الصلاة خير من النوم»'], ['Для каких намазов', 'For which prayers', 'لأي الصلوات'],
     ['Азан прозвучит в момент намаза, даже если приложение закрыто. Время считается по выбранному городу.', 'The adhan will sound at prayer time even when the app is closed. Times follow the chosen city.', 'سيُرفع الأذان عند دخول الوقت حتى لو كان التطبيق مغلقًا، وتُحسب المواقيت حسب المدينة المختارة.'],
     ['Сейчас азан звучит, только пока приложение открыто. Чтобы он звучал всегда, даже при закрытом приложении, установите приложение для Android.', 'Right now the adhan plays only while the app is open. To hear it even when the app is closed, install the Android app.', 'حاليًا يُرفع الأذان فقط والتطبيق مفتوح. ليُرفع دائمًا حتى والتطبيق مغلق، ثبّت تطبيق أندرويد.'],
     ['Скачать приложение для Android', 'Download the Android app', 'تنزيل تطبيق أندرويد'],

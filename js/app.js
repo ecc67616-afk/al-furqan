@@ -954,15 +954,30 @@
   const NAT = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
   const LN = NAT && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
   const APK = 'https://ecc67616-afk.github.io/al-furqan/app/al-furqan.apk';
+  // студийные записи известных муаззинов (Internet Archive, помечены загрузившими как свободные); старые уличные записи убраны
   const AZV = [
-    { id: 'beautiful', ru: 'Азан 1 · мелодичный', en: 'Adhan 1 · melodic', ar: 'الأذان ١ · بنغمة هادئة', by: 'Adam-synagda · CC0' },
-    { id: 'madinah', ru: 'Азан в Мечети Пророка', en: "Adhan at the Prophet's Mosque", ar: 'الأذان في المسجد النبوي', by: 'ejaz215 (Freesound) · CC BY 3.0' },
-    { id: 'aaqib', ru: 'Азан 2 · Акиб Азиз', en: 'Adhan 2 · Aaqib Azeez', ar: 'الأذان ٢ · عاقب عزيز', by: 'Atcovi · CC0' },
-    { id: 'short', ru: 'Короткий азан', en: 'Short adhan', ar: 'أذان قصير', by: 'Aishatu98 · CC0' }
+    { id: 'afasy', ru: 'Мишари Рашид аль-Афаси', en: 'Mishary Rashid Alafasy', ar: 'مشاري راشد العفاسي', c: { ru: 'Кувейт', en: 'Kuwait', ar: 'الكويت' } },
+    { id: 'imadi', ru: 'Ахмад аль-Имади', en: 'Ahmed Al-Imadi', ar: 'أحمد العمادي', c: { ru: 'Катар', en: 'Qatar', ar: 'قطر' } },
+    { id: 'surayhi', ru: 'Абдульмаджид ас-Сурейхи', en: 'Abdulmajeed Al-Surayhi', ar: 'عبدالمجيد السريحي', c: { ru: 'Мечеть Куба', en: 'Quba Mosque', ar: 'مسجد قباء' } },
+    { id: 'numan', ru: 'Абдульмалик ан-Нуман', en: 'Abdulmalik Al-Numan', ar: 'عبدالملك النعمان', c: { ru: 'Мечеть Пророка, Медина', en: "Prophet's Mosque, Madinah", ar: 'المسجد النبوي' } },
+    { id: 'mulla', ru: 'Абдульмалик аль-Мулла', en: 'Abdulmalik Al-Mulla', ar: 'عبدالملك الملا', c: { ru: 'Мекка', en: 'Makkah', ar: 'مكة المكرمة' } },
+    { id: 'khashoggi', ru: 'Абдуррахман Хашогги', en: 'Abdulrahman Khashoggi', ar: 'عبدالرحمن خاشقجي', c: { ru: 'Мекка', en: 'Makkah', ar: 'مكة المكرمة' } },
+    { id: 'harak', ru: 'Абдуннасир Харак', en: 'Abdulnasser Harak', ar: 'عبدالناصر حرك', c: { ru: 'Египет', en: 'Egypt', ar: 'مصر' } },
+    { id: 'rajab', ru: 'Хусейн Раджаб', en: 'Hussein Rajab', ar: 'حسين رجب' },
+    { id: 'najdi', ru: 'Абдульмутталиб Наджди', en: 'Abdulmuttalib Najdi', ar: 'عبدالمطلب نجدي' },
+    { id: 'sattar', ru: 'Хасан Абдуссаттар', en: 'Hassan Abdulsattar', ar: 'حسن عبد الستار' },
+    { id: 'diwali', ru: 'Сами Дивали', en: 'Sami Diwali', ar: 'سامي ديولي' },
+    { id: 'hakim', ru: 'Маджид Хаким', en: 'Majid Hakim', ar: 'ماجد حكيم' }
+  ];
+  // азан Фаджра со словами «ас-саляту хайрун мин ан-наум»
+  const AZF = [
+    { id: 'afasy_fajr', ru: 'Мишари Рашид аль-Афаси', en: 'Mishary Rashid Alafasy', ar: 'مشاري راشد العفاسي', c: { ru: 'Азан Фаджра', en: 'Fajr adhan', ar: 'أذان الفجر' } },
+    { id: 'afifi_fajr', ru: 'Хусейн Афифи', en: 'Hussein Afifi', ar: 'حسين عفيفي', c: { ru: 'Азан Фаджра · Мекка', en: 'Fajr adhan · Makkah', ar: 'أذان الفجر · مكة' } }
   ];
   const AZP = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
-  const azS = () => Object.assign({ on: false, v: 'beautiful', p: { fajr: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1 } }, S.azan || {});
-  const azName = v => (AZV.find(x => x.id === v) || AZV[0])[LG] || AZV[0].ru;
+  const azS = () => { const a = Object.assign({ on: false, v: 'afasy', vf: 'afasy_fajr', p: { fajr: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1 } }, S.azan || {}); if (!AZV.some(x => x.id === a.v)) a.v = 'afasy'; if (a.vf !== 'same' && !AZF.some(x => x.id === a.vf)) a.vf = 'afasy_fajr'; return a; };
+  const azFor = (a, k) => k === 'fajr' && a.vf !== 'same' ? a.vf : a.v;
+  const azName = v => { const x = AZV.concat(AZF).find(x => x.id === v) || AZV[0]; return x[LG] || x.ru; };
   const PRN = k => { const r = PR.find(x => x[0] === k); return r ? AF.t(r[1]) : k; };
   const azTitle = k => LG === 'en' ? 'Time for ' + PRN(k) : LG === 'ar' ? 'حان وقت صلاة ' + PRN(k) : 'Время намаза ' + PRN(k);
   async function azSchedule() {
@@ -972,11 +987,12 @@
       const pend = await LN.getPending(); if (pend && pend.notifications && pend.notifications.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
       if (!a.on) return;
       const perm = await LN.checkPermissions(); if (perm.display !== 'granted') { const r = await LN.requestPermissions(); if (r.display !== 'granted') return; }
-      const ch = 'adhan_' + a.v + '_v1';
-      await LN.createChannel({ id: ch, name: LG === 'en' ? 'Adhan' : LG === 'ar' ? 'الأذان' : 'Азан', description: azName(a.v), importance: 5, visibility: 1, sound: 'adhan_' + a.v + '.mp3', vibration: true });
+      const chOf = id => 'adhan_' + id + '_v2';
+      try { const cl = await LN.listChannels(); const keep = new Set([a.v, azFor(a, 'fajr')].map(chOf)); for (const c of (cl && cl.channels) || []) if (/^adhan_/.test(c.id) && !keep.has(c.id)) await LN.deleteChannel({ id: c.id }); } catch (e) {}
+      for (const id of new Set([a.v, azFor(a, 'fajr')])) await LN.createChannel({ id: chOf(id), name: (LG === 'en' ? 'Adhan' : LG === 'ar' ? 'الأذان' : 'Азан') + ' · ' + azName(id), description: azName(id), importance: 5, visibility: 1, sound: 'adhan_' + id + '.mp3', vibration: true });
       const list = [], now = Date.now();
       for (let d = 0; d < 7; d++) { const day = new Date(); day.setDate(day.getDate() + d); const t = times(day);
-        AZP.forEach((k, i) => { if (!a.p[k]) return; const at = t[k]; if (at.getTime() > now + 5000) list.push({ id: 100 + d * 10 + i, title: azTitle(k), body: hm(at) + ' · ' + AF.t(S.city.name), schedule: { at, allowWhileIdle: true }, channelId: ch, smallIcon: 'ic_stat_adhan' }); }); }
+        AZP.forEach((k, i) => { if (!a.p[k]) return; const at = t[k]; if (at.getTime() > now + 5000) list.push({ id: 100 + d * 10 + i, title: azTitle(k), body: hm(at) + ' · ' + AF.t(S.city.name), schedule: { at, allowWhileIdle: true }, channelId: chOf(azFor(a, k)), smallIcon: 'ic_stat_adhan' }); }); }
       if (list.length) await LN.schedule({ notifications: list });
     } catch (e) { console.error('azan', e); }
   }
@@ -985,14 +1001,18 @@
   setInterval(() => {
     const a = azS(); if (NAT || !a.on || document.hidden) return;
     const t = times(), now = Date.now();
-    AZP.forEach(k => { if (!a.p[k]) return; const at = t[k].getTime(); const key = 'azp.' + k + '.' + today(); if (now >= at && now - at < 90e3 && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, 1); try { audio.pause(); } catch (e) {} azAudio.src = 'audio/adhan/' + a.v + '.mp3'; azAudio.play().catch(() => {}); toast(azTitle(k)); } });
+    AZP.forEach(k => { if (!a.p[k]) return; const at = t[k].getTime(); const key = 'azp.' + k + '.' + today(); if (now >= at && now - at < 90e3 && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, 1); try { audio.pause(); } catch (e) {} azAudio.src = 'audio/adhan/' + azFor(a, k) + '.mp3'; azAudio.play().catch(() => {}); toast(azTitle(k)); } });
   }, 15000);
   let azPrev = null;
+  const azRow = (v, on, attr, noPlay) => `<div class="g li adv ${on ? 'on' : ''}" ${attr}="${v.id}" style="cursor:pointer">${noPlay ? `<span class="cb sm" style="opacity:.45">${I('<path d="M4 11a8 8 0 0 1 14-4.5L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15M4 20v-5h5"/>', 16, 1.8)}</span>` : `<button class="cb sm press" data-azpl="${v.id}" aria-label="Послушать">${F(PLAY, 18)}</button>`}<div class="grow" style="margin:0 6px"><div class="tt" data-noi18n>${esc(v[LG] || v.ru)}</div>${v.c ? `<div class="st" data-noi18n>${esc(v.c[LG] || v.c.ru)}</div>` : ''}</div>${on ? `<span style="width:26px;height:26px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;flex:none">${I('<path d="M5 12l5 5 9-10"/>', 14, 3, '#2a1606')}</span>` : ''}</div>`;
   V.adhan = () => { const a = azS();
     return `${top('Азан', '#/more')}
     <button class="gd row press" data-azon style="width:100%;padding:16px;text-align:left"><span style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--chip);flex:none">${I('<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>', 21, 1.7, 'var(--gold)')}</span><div class="grow" style="margin:0 10px"><div style="font-weight:600">Включить азан</div><div class="muted" style="font-size:12.5px;margin-top:2px">Азан прозвучит в момент каждого намаза</div></div><span class="sw ${a.on ? 'on' : ''}"></span></button>
     <div class="sec sh">Выбор азана</div>
-    <div class="stack" style="gap:8px">${AZV.map(v => `<div class="g li adv ${a.v === v.id ? 'on' : ''}" data-azv="${v.id}" style="cursor:pointer"><button class="cb sm press" data-azpl="${v.id}" aria-label="Послушать">${F(PLAY, 18)}</button><div class="grow" style="margin:0 6px"><div class="tt" data-noi18n>${esc(v[LG] || v.ru)}</div><div class="st" data-noi18n>${esc(v.by)}</div></div>${a.v === v.id ? `<span style="width:26px;height:26px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;flex:none">${I('<path d="M5 12l5 5 9-10"/>', 14, 3, '#2a1606')}</span>` : ''}</div>`).join('')}</div>
+    <div class="stack" style="gap:8px">${AZV.map(v => azRow(v, a.v === v.id, 'data-azv')).join('')}</div>
+    <div class="sec sh">Азан на Фаджр</div>
+    <div class="muted" style="font-size:12.5px;margin:-4px 4px 10px;line-height:1.45">В азане Фаджра есть слова «ас-саляту хайрун мин ан-наум»</div>
+    <div class="stack" style="gap:8px">${azRow({ id: 'same', ru: 'Как для остальных намазов', en: 'Same as other prayers', ar: 'مثل باقي الصلوات', c: { ru: azName(a.v), en: azName(a.v), ar: azName(a.v) } }, a.vf === 'same', 'data-azf', true)}${AZF.map(v => azRow(v, a.vf === v.id, 'data-azf')).join('')}</div>
     <div class="sec sh">Для каких намазов</div>
     <div class="chips">${AZP.map(k => `<button class="chip g press ${a.p[k] ? 'on' : ''}" data-azp="${k}">${PR.find(x => x[0] === k)[1]}</button>`).join('')}</div>
     <div class="gd" style="padding:14px 16px;margin-top:14px;font-size:13.5px;line-height:1.5">${NAT ? `Азан прозвучит в момент намаза, даже если приложение закрыто. Время считается по выбранному городу.<div id="azex"></div>` : `Сейчас азан звучит, только пока приложение открыто. Чтобы он звучал всегда, даже при закрытом приложении, установите приложение для Android.<a class="btn gold press" href="${APK}" style="width:100%;margin-top:12px">${I(IC.dl, 18, 2.2, '#2a1606')} Скачать приложение для Android</a>`}</div>`; };
@@ -1000,8 +1020,9 @@
     const save = a => { S.azan = a; saveS(); azSchedule(); };
     $('[data-azon]').onclick = () => { const a = azS(); a.on = !a.on; save(a); render(true); toast(a.on ? 'Азан включён' : 'Азан выключен'); };
     $$('[data-azv]').forEach(el => el.onclick = e => { if (e.target.closest('[data-azpl]')) return; const a = azS(); a.v = el.dataset.azv; save(a); render(true); });
+    $$('[data-azf]').forEach(el => el.onclick = e => { if (e.target.closest('[data-azpl]')) return; const a = azS(); a.vf = el.dataset.azf; save(a); render(true); });
     $$('[data-azp]').forEach(b => b.onclick = () => { const a = azS(); a.p[b.dataset.azp] = a.p[b.dataset.azp] ? 0 : 1; save(a); b.classList.toggle('on', !!a.p[b.dataset.azp]); });
-    $$('[data-azpl]').forEach(b => b.onclick = () => { const v = b.dataset.azpl;
+    $$('[data-azpl]').forEach(b => b.onclick = e => { e.stopPropagation(); const v = b.dataset.azpl;
       if (azPrev === v && !azAudio.paused) { azAudio.pause(); return; }
       try { audio.pause(); } catch (e) {} azPrev = v; azAudio.src = 'audio/adhan/' + v + '.mp3';
       // прерванный запуск (нажали другой азан или паузу) — не ошибка; при настоящем сбое одна повторная попытка
